@@ -1062,11 +1062,19 @@ against staged packages; the root-requiring install test is handed over)*:
   features really ran, weights present), the Python suite 16/16 with
   the staged library, the C and CMake programs link and run against the
   staged `-dev` files (the CMake config is relocatable).
-- **Handed over (needs root, unavailable in the build session)**:
-  `sudo apt install ./hscl_*.deb`, then `autopkgtest . -- null` (or a
-  clean `debian:trixie` container), and the removal check (`dpkg -L`
-  before/after `apt remove`). Packages are in `~/dev/` next to the
-  yolo/sam3 ones.
+- Install test and autopkgtest (done 20 Dec 2026, user-run with root):
+  `sudo apt install` of the four packages succeeded; `autopkgtest . --
+  null` then passed all four tests (command1 with the real `hscl
+  selftest` 6/6 on the Iris Xe, python-module 16/16, c-program,
+  cmake-program). The packages are installed system-wide on this
+  machine; the removal check was not run (the install is kept). The
+  four `.deb`s were also copied to the `debiantest` server
+  (yann@10.42.0.89, Debian 13 trixie amd64), checksums verified, and
+  installed there too; the weights were copied to the server as well
+  and `hscl selftest` passes 6/6 on its AMD Polaris 10 GPU through
+  rusticl - the kernels are validated on two vendors (Intel Iris Xe +
+  AMD radeonsi).
+  Packages live in `~/dev/` next to the yolo/sam3 ones.
 
 ### P12: Geovision integration (geovision TODO item 12)
 
@@ -1083,6 +1091,39 @@ user. Nothing in this repository depends on geovision.
   `hyper_denoise`.
 - Comparison report on C2RD: HyperSIGMA clusters / probe vs `cls_final`,
   with timings and the `upower` state.
+
+*P12 - Done 20 Dec 2026 (geovision side; report in `doc/c2rd_comparison.md`)*:
+
+- `~/dev/MCP_geovision/src/geovision/hypersigma.py`: finds hscl via
+  `GEOVISION_HSCL` or PATH, `hscl info --json` (cached), weights checked
+  per command; missing tool/weights answer with the package name and
+  `hscl fetch`, geovision never fetches or builds. Grass cubes go to hscl
+  natively (`--grass-map/--grass-location/--grass-gisdbase`, no export);
+  file cubes and labels through GDAL, labels cropped to the window through
+  the world extent when both grids are known. Cache per cube+parameters
+  (sha1 of fingerprint) under `~/.cache/geovision/hypersigma/`.
+- Tools: `hyper_features` (features + clusters as a background job,
+  `job=` polling, hscl reports its own MetaMonitor progress), `hyper_probe`
+  (foreground, per-class agreement), `hyper_denoise`; registered in
+  `models.py` (KNOWN_WEIGHTS "hypersigma") and `mcp_server.py`.
+- hscl side fixes made for the integration: `--json` now emits a single
+  JSON document (the five product-path printfs are guarded by `!g_json`);
+  `probe --json` carries `per_class` (cls, n, correct, pred, agree), which
+  the man page already promised; the man page documents the label-grid
+  constraint. The installed 0.1.0 debs predate these: rebuild when the
+  tree is committed.
+- Tests: `FAKE_HSCL` + `test_hyper_features_probe_denoise_through_fake_hscl`
+  and `test_hyper_background_job` in `tests/geovision_test.py` (44 pass).
+- C2RD comparison (Iris Xe, NEO, ac, 1280x896 window centred on the
+  `cls_final` block, `window:400-1390`): probe ridge agreement 1.0000 on
+  all 280 labelled tiles and per class (in-sample); k-means k=8/k=5
+  dominant-class agreement 0.8500 (both dominant classes recovered at ~99/100 %,
+  rare classes absorbed - unsupervised clustering is size-driven, the
+  probe separates all six). Timings: features 103 s, cluster 63-67 s,
+  probe 60 s (2.7-4.7 tiles/s end to end, peak RSS 10.7 GB). The dense-map
+  accumulator (3 KB/px) is the memory wall: the full 3738x2691 labelled
+  block would need ~31 GB, so the run stays within one window (~2 Mpx
+  ceiling on 16 GB); details in `doc/c2rd_comparison.md`.
 
 ### P13: Large and huge (optional)
 

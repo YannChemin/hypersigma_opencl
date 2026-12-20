@@ -1385,7 +1385,8 @@ static int cmd_cluster(int argc, char **argv)
         free(labf);
         if (rc != HSCL_OK)
             goto done;
-        printf("labels: %s\n", path);
+        if (!g_json)
+            printf("labels: %s\n", path);
     }
     stamp_map(map, H, W, ntiles, tile, hscl_features_tile_x0(f),
               hscl_features_tile_y0(f), kr->labels);
@@ -1402,7 +1403,8 @@ static int cmd_cluster(int argc, char **argv)
                                 sizeof(err));
         if (rc != HSCL_OK)
             goto done;
-        printf("map: %s\n", path);
+        if (!g_json)
+            printf("map: %s\n", path);
     }
 
     if (g_json) {
@@ -1459,9 +1461,10 @@ static int cmd_probe(int argc, char **argv)
     hscl_tensor_t tfc;
     unsigned char *valid = NULL, *fit_valid = NULL;
     int *tile_cls = NULL, *pred = NULL;
+    int *cn = NULL, *cc = NULL, *cp = NULL;
     float *map = NULL;
     double t0;
-    int rc = HSCL_OK, ntiles, tile, W, H, i, agree = 0, nfit = 0;
+    int rc = HSCL_OK, ntiles, tile, W, H, i, c, agree = 0, nfit = 0;
 
     if (parse_cube_args(argc, argv, &ca, "probe", 0) != 0)
         return 1;
@@ -1561,6 +1564,27 @@ static int cmd_probe(int argc, char **argv)
         if (fit_valid[i] && pred[i] == tile_cls[i])
             agree++;
 
+    /* Per-class metrics over the labelled tiles: n (reference tiles),
+     * correct, predicted and the per-class agreement. */
+    if (lab->nclass > 0) {
+        cn = calloc((size_t)lab->nclass, sizeof(*cn));
+        cc = calloc((size_t)lab->nclass, sizeof(*cc));
+        cp = calloc((size_t)lab->nclass, sizeof(*cp));
+        if (!cn || !cc || !cp) {
+            rc = HSCL_E_MEM;
+            goto done;
+        }
+        for (i = 0; i < ntiles; i++) {
+            if (!fit_valid[i])
+                continue;
+            cn[tile_cls[i]]++;
+            if (pred[i] == tile_cls[i])
+                cc[tile_cls[i]]++;
+            if (pred[i] >= 0 && pred[i] < lab->nclass)
+                cp[pred[i]]++;
+        }
+    }
+
     /* Products: per-tile predictions and the stamped map. */
     outdir_of(dir, sizeof(dir), &ca);
     stem_of(stem, sizeof(stem), ca.path ? ca.path : "cube");
@@ -1578,7 +1602,8 @@ static int cmd_probe(int argc, char **argv)
         free(predf);
         if (rc != HSCL_OK)
             goto done;
-        printf("labels: %s\n", path);
+        if (!g_json)
+            printf("labels: %s\n", path);
     }
     stamp_map(map, H, W, ntiles, tile, hscl_features_tile_x0(f),
               hscl_features_tile_y0(f), pred);
@@ -1596,18 +1621,33 @@ static int cmd_probe(int argc, char **argv)
                                 sizeof(err));
         if (rc != HSCL_OK)
             goto done;
-        printf("map: %s\n", path);
+        if (!g_json)
+            printf("map: %s\n", path);
     }
 
     if (g_json) {
         char src[256];
+        int first = 1;
 
         json_escape(src, sizeof(src), hscl_features_source(f));
         printf("{\"source\":\"%s\",\"method\":\"%s\",\"ntiles\":%d,"
-               "\"nfit\":%d,\"nclass\":%d,\"agreement\":%.4f,"
-               "\"device\":\"%s\",\"elapsed_s\":%.2f}\n",
+               "\"nfit\":%d,\"nclass\":%d,\"agreement\":%.4f,",
                src, ca.method ? ca.method : "ridge", ntiles, nfit,
-               hscl_probe_nclass(probe), nfit ? (double)agree / nfit : 0.0,
+               hscl_probe_nclass(probe), nfit ? (double)agree / nfit : 0.0);
+        if (cn) {
+            printf("\"per_class\":[");
+            for (c = 0; c < lab->nclass; c++) {
+                if (!cn[c])
+                    continue;
+                printf("%s{\"cls\":%d,\"n\":%d,\"correct\":%d,\"pred\":%d,"
+                       "\"agree\":%.4f}",
+                       first ? "" : ",", c, cn[c], cc[c], cp[c],
+                       (double)cc[c] / cn[c]);
+                first = 0;
+            }
+            printf("],");
+        }
+        printf("\"device\":\"%s\",\"elapsed_s\":%.2f}\n",
                hscl_ctx_device_name(ctx), now_s() - t0);
     }
     else
@@ -1620,6 +1660,9 @@ done:
     cli_progress_done();
     free(map);
     free(pred);
+    free(cn);
+    free(cc);
+    free(cp);
     free(fit_valid);
     free(valid);
     free(tile_cls);
@@ -1810,7 +1853,8 @@ static int cmd_change(int argc, char **argv)
                                 sizeof(err));
         if (rc != HSCL_OK)
             goto done;
-        printf("map: %s\n", path);
+        if (!g_json)
+            printf("map: %s\n", path);
     }
 
     if (g_json) {

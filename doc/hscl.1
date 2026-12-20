@@ -108,12 +108,19 @@ number of clusters (2 to 64).
 .TP
 .BI probe " CUBE [OUTDIR]"
 Fit a linear probe on the fused features against a label raster and write
-the agreement, the per-class metrics and the predictions.
+the agreement, the per-class metrics and the predictions. The
+.B \-\-json
+document carries a
+.B per_class
+entry per reference class with labelled tiles (cls, n, correct, pred,
+agree).
 .RS
 .TP
 .BI \-\-labels " FILE"
 a single-band label raster (GeoTIFF, ENVI, ...; NaN and negatives are
-unlabeled).
+unlabeled). It must have the same pixel dimensions as the (windowed)
+cube: labels are read pixel-for-pixel, with no resampling and no
+georeferencing alignment.
 .TP
 .BI \-\-method " M"
 .BR ridge
