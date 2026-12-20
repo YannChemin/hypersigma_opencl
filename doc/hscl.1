@@ -227,6 +227,27 @@ refuses to download unless the cache is already valid.
 .TP
 .B HSCL_GRASS_PREFIX
 the GRASS installation whose raster3d library to link (build time).
+.TP
+.B HSCL_PROFILE , HSCL_PRECISION
+default profile and precision when the context options do not set them.
+.TP
+.B HSCL_PLATFORM
+keep only the OpenCL platforms whose name contains it (case-insensitive
+substring), e.g.
+.B intel
+(NEO) or
+.BR rusticl ;
+development aid for benchmarking one platform (rusticl also needs
+.BR RUSTICL_ENABLE ).
+.TP
+.B HSCL_PROFILE_KERNELS
+when set, time every kernel launch (OpenCL events) and report the GPU
+time per kernel through the context's log callback when the context is
+destroyed. Serialises the launches: a profiling aid, not a throughput
+mode.
+.TP
+.B HSCL_DEBUG
+log the chosen device and kernel build failures to stderr.
 .SH EXAMPLES
 .TP
 Download the two base encoders and check the device:

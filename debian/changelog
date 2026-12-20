@@ -1,0 +1,17 @@
+hscl (0.1.0) unstable; urgency=medium
+
+  * Initial release: the HyperSIGMA hyperspectral foundation model
+    (WHU-Sigma) on any OpenCL 1.2 device, without PyTorch. Spatial and
+    spectral ViT encoders, denoising, feature tiles, probes, change
+    detection, similarity and clustering heads from hyperspectral cubes
+    (GDAL rasters, GRASS raster3d maps, .npy), georeferencing kept.
+  * libhscl(3) and hscl(1) manual pages, pkg-config file and CMake
+    package configuration (find_package(hscl), target hscl::hscl).
+  * Python 3 module hscl through ctypes (new package python3-hscl).
+  * Symbols file for libhscl0.
+  * autopkgtest: command, Python module, and a C program and a CMake
+    program built against libhscl-dev, on the CPU through PoCL.
+  * The model checkpoints are not shipped; hscl fetch downloads them
+    on first use (Apache-2.0, WHU-Sigma/HyperSIGMA).
+
+ -- Yann Chemin <dr.yann.chemin@gmail.com>  Sun, 20 Dec 2026 12:00:00 +0100

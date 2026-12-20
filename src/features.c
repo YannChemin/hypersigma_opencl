@@ -102,7 +102,7 @@ void hscl_feat_opts_default(hscl_feat_opts_t *opts)
  * a multiple of 64 bytes (the numpy convention); numpy reads it back
  * with np.load. */
 int hscl_npy_write(const char *path, const float *data, long long nelem,
-                     const int *shape, int ndim)
+                   const int *shape, int ndim)
 {
     char shapestr[256], header[512];
     unsigned char magic[6] = {0x93, 'N', 'U', 'M', 'P', 'Y'};
@@ -198,7 +198,7 @@ static int json_escape(char *buf, size_t sz, const char *s)
 }
 
 int hscl_feat_write_index_json(const char *path, const hscl_feat_result_t *f,
-                            const hscl_feat_opts_t *opts)
+                               const hscl_feat_opts_t *opts)
 {
     FILE *fp = fopen(path, "w");
     char src[600];
@@ -465,8 +465,7 @@ static int upsample_spat(struct hscl_ocl *o, const float *tokens, int chunk,
         gws[0] = 64;
         gws[1] = 64;
         gws[2] = (size_t)planes;
-        err = clEnqueueNDRangeKernel(o->queue, k, 3, NULL, gws, NULL, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, "upsample_bilinear", 3, gws, NULL);
         if (err != CL_SUCCESS)
             rc = hscl_ocl_check(err, "upsample_bilinear");
     }
@@ -651,8 +650,7 @@ int hscl_feat_run(hscl_cube_t *cube, const hscl_feat_opts_t *opts,
         return HSCL_E_RANGE;
     }
     if (opts->tile <= 0 || opts->overlap < 0 || opts->overlap >= opts->tile) {
-        hscl_set_error(HSCL_E_RANGE,
-                       "hscl_feat_run: bad tile %d / overlap %d",
+        hscl_set_error(HSCL_E_RANGE, "hscl_feat_run: bad tile %d / overlap %d",
                        opts->tile, opts->overlap);
         return HSCL_E_RANGE;
     }
@@ -799,7 +797,7 @@ int hscl_feat_run(hscl_cube_t *cube, const hscl_feat_opts_t *opts,
                            cube->height, dense_sum, wsum, vsum);
         }
         feat_report(sink, 2.0 + 88.0 * (double)(t0 + chunk) / (double)tiles->n,
-                     "encoding tiles", "running");
+                    "encoding tiles", "running");
     }
 
     /* Finalise the dense map: weighted average, nodata where no valid
@@ -917,7 +915,8 @@ int hscl_feat_run(hscl_cube_t *cube, const hscl_feat_opts_t *opts,
         int shape[3] = {tiles->n, HSCL_SPAT_NTOKENS, dim};
 
         rc = hscl_npy_write(opts->spat_npy, f->spat_tokens,
-                       (long long)tiles->n * HSCL_SPAT_NTOKENS * dim, shape, 3);
+                            (long long)tiles->n * HSCL_SPAT_NTOKENS * dim,
+                            shape, 3);
         if (rc != HSCL_OK)
             goto done;
     }
@@ -925,15 +924,16 @@ int hscl_feat_run(hscl_cube_t *cube, const hscl_feat_opts_t *opts,
         int shape[3] = {tiles->n, HSCL_SPEC_NTOKENS, dim};
 
         rc = hscl_npy_write(opts->spec_npy, f->spec_tokens,
-                       (long long)tiles->n * HSCL_SPEC_NTOKENS * dim, shape, 3);
+                            (long long)tiles->n * HSCL_SPEC_NTOKENS * dim,
+                            shape, 3);
         if (rc != HSCL_OK)
             goto done;
     }
     if (opts->fused_npy && use_spat && use_spec) {
         int shape[2] = {tiles->n, 2 * dim};
 
-        rc = hscl_npy_write(opts->fused_npy, f->fused, (long long)tiles->n * 2 * dim,
-                       shape, 2);
+        rc = hscl_npy_write(opts->fused_npy, f->fused,
+                            (long long)tiles->n * 2 * dim, shape, 2);
         if (rc != HSCL_OK)
             goto done;
     }

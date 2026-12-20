@@ -1,0 +1,1 @@
+shlibs:Depends=libc6 (>= 2.33), libcurl3t64-gnutls (>= 7.16.2), libgdal36 (>= 2.2.0), ocl-icd-libopencl1 | libopencl-1.1-1 | libopencl1, ocl-icd-libopencl1 | libopencl1

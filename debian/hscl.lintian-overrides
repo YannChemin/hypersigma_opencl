@@ -1,0 +1,3 @@
+# See debian/libhscl0.lintian-overrides: the hscl command loads the GRASS
+# reader backend through libhscl and carries the same RUNPATH.
+hscl: custom-library-search-path RUNPATH /usr/lib/grass84/lib [usr/bin/hscl]

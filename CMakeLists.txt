@@ -196,6 +196,12 @@ target_link_libraries(hscl-cli PRIVATE hscl m)
 target_compile_options(hscl-cli PRIVATE -Wall -Wextra)
 install(TARGETS hscl-cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
+# P10: the performance harness - likewise public API only; not
+# installed (a development tool, like the test binaries below).
+add_executable(hscl-bench tools/bench.c)
+target_link_libraries(hscl-bench PRIVATE hscl m)
+target_compile_options(hscl-bench PRIVATE -Wall -Wextra)
+
 # P1.2/P1.3: unit-test binaries; tests/test_pth.py and
 # tests/test_convert.py drive them against tools/pthshapes.py and
 # PyTorch on the real checkpoints.

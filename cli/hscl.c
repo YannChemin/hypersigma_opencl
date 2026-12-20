@@ -676,8 +676,10 @@ static int cmd_fetch(int argc, char **argv)
 }
 
 /* ------------------------------------------------------------------ */
-/* hscl selftest: the built-in checks (the golden-test data ships with
- * the package under /usr/share/hscl/selftest; these run anywhere). */
+/* hscl selftest: the built-in checks. All of them are synthetic (a
+ * write/read round-trip, one smooth tile per pipeline), so they run
+ * anywhere; the denoise and features checks skip when their checkpoint
+ * is not present. */
 
 typedef struct {
     const char *name;

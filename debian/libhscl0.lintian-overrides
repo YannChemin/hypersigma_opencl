@@ -1,0 +1,6 @@
+# The GRASS raster3d reader backend links libgrass_g3d/libgrass_gis from
+# /usr/lib/grassNN/lib, which is not on the system linker path (no
+# ld.so.conf.d entry ships with grass-core); the RUNPATH is what makes
+# the loader find them, exactly as in the grass-core binaries themselves.
+# The directory is owned by the declared dependency grass-core.
+libhscl0: custom-library-search-path RUNPATH /usr/lib/grass84/lib [usr/lib/x86_64-linux-gnu/libhscl.so.0.1.0]

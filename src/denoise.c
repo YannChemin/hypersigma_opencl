@@ -63,8 +63,7 @@ static int wrap_err(int rc, const char *fmt, ...)
 static int dn_launch(struct hscl_ocl *o, cl_kernel k, int dim,
                      const size_t *gws, const size_t *lws, const char *what)
 {
-    cl_int err =
-        clEnqueueNDRangeKernel(o->queue, k, dim, NULL, gws, lws, 0, NULL, NULL);
+    cl_int err = hscl_ocl_launch(o, k, what, dim, gws, lws);
 
     if (err != CL_SUCCESS)
         return hscl_ocl_check(err, what);
@@ -206,8 +205,7 @@ static int dn_k(struct hscl_ocl *o, const char *kname, int dim,
     for (i = 0; i < nargs; i++)
         err |= clSetKernelArg(k, i, args[i].sz, args[i].val);
     if (err == CL_SUCCESS) {
-        err = clEnqueueNDRangeKernel(o->queue, k, dim, NULL, gws, lws, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, kname, dim, gws, lws);
         if (err == CL_SUCCESS) {
             err = clFinish(o->queue);
             if (err != CL_SUCCESS)

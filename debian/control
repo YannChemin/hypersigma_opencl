@@ -1,0 +1,85 @@
+Source: hscl
+Section: science
+Priority: optional
+Maintainer: Yann Chemin <dr.yann.chemin@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               ocl-icd-opencl-dev | opencl-dev,
+               opencl-c-headers,
+               libgdal-dev,
+               libcurl4-gnutls-dev | libcurl-dev,
+               grass-dev,
+               pkgconf,
+               dh-python,
+               python3-all,
+               python3-numpy
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/YannChemin/hypersigma_opencl
+Vcs-Git: https://github.com/YannChemin/hypersigma_opencl.git
+Vcs-Browser: https://github.com/YannChemin/hypersigma_opencl
+Testsuite: autopkgtest
+
+Package: libhscl0
+Section: libs
+Architecture: any
+Multi-Arch: same
+Depends: ${shlibs:Depends}, ${grass:Depends}, ${misc:Depends}
+Recommends: intel-opencl-icd | mesa-opencl-icd | pocl-opencl-icd | opencl-icd
+Description: HyperSIGMA hyperspectral foundation model with OpenCL - shared library
+ libhscl runs the HyperSIGMA hyperspectral foundation model (Wuhan
+ University) on any OpenCL 1.2 device: integrated, discrete and external
+ GPUs, and CPUs through PoCL. It extracts spatial and spectral features
+ from hyperspectral cubes, denoises them, and runs probes, change
+ detection, similarity and clustering heads on the tokens. It reads
+ cubes from GDAL rasters (GeoTIFF, ENVI), GRASS raster3d maps and .npy
+ files, and keeps their georeferencing.
+ .
+ No PyTorch and no Python are needed at run time. The model checkpoints
+ are not shipped; hscl fetch downloads them on first use.
+ .
+ This package contains the shared library.
+
+Package: libhscl-dev
+Section: libdevel
+Architecture: any
+Multi-Arch: same
+Depends: libhscl0 (= ${binary:Version}), ${misc:Depends}
+Description: HyperSIGMA hyperspectral foundation model with OpenCL - development files
+ libhscl runs the HyperSIGMA hyperspectral foundation model on any
+ OpenCL 1.2 device and returns features, denoised cubes, probes, change
+ maps, similarities, clusters and label outputs.
+ .
+ This package contains the header, the pkg-config file, the CMake
+ package configuration (target hscl::hscl) and the libhscl(3) manual
+ page.
+
+Package: hscl
+Section: science
+Architecture: any
+Multi-Arch: foreign
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: HyperSIGMA hyperspectral foundation model with OpenCL - command-line tool
+ hscl runs the HyperSIGMA hyperspectral foundation model on hyperspectral
+ cubes (any GDAL raster, a GRASS raster3d map, or a .npy file) and prints
+ or writes feature tiles, denoised cubes, probe predictions, change maps,
+ similarity scores, clusters and label outputs, as text, JSON, .npy,
+ GeoTIFF or OGR vector files, with the georeferencing kept. The model
+ checkpoints are not included; hscl fetch downloads them on first use.
+
+Package: python3-hscl
+Section: python
+Architecture: all
+Depends: libhscl0 (= ${binary:Version}),
+         python3-numpy, ${python3:Depends}, ${misc:Depends}
+Description: HyperSIGMA hyperspectral foundation model with OpenCL - Python module
+ libhscl runs the HyperSIGMA hyperspectral foundation model on any
+ OpenCL 1.2 device and returns features, denoised cubes, probes, change
+ maps, similarities, clusters and label outputs.
+ .
+ This package contains the Python 3 module hscl, which calls the library
+ through ctypes: no PyTorch is needed. It reads cubes from files (any
+ GDAL raster, a GRASS raster3d map, a .npy file, georeferencing kept) or
+ from numpy arrays, and returns Python objects and numpy arrays, or
+ writes text, JSON, .npy, GeoTIFF or OGR vector files. The model
+ checkpoints are not included.

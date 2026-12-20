@@ -944,6 +944,63 @@ Profile per kernel; batch size sweep (tiles per launch); fp16 vs fp32;
 NEO vs rusticl vs PoCL `cpu` profile. Target for base, both encoders:
 at least 20 tiles/s on Iris Xe with NEO.
 
+*Done 20 Dec 2026 (measurements; target not met, see below)*:
+- per-kernel profiling implemented: `HSCL_PROFILE_KERNELS=1` creates the
+  queue with `CL_QUEUE_PROFILING_ENABLE`, `hscl_ocl_launch()` (all 9
+  launch sites routed through it) waits each event and accumulates the
+  GPU time per kernel name; `hscl_ctx_destroy()` reports the table
+  through the context's log callback. `HSCL_PLATFORM` restricts device
+  selection to one platform name (dev/bench aid).
+- harness: `tools/bench.c` (public API only; TSV out: platform, device,
+  precision, batch, size, tiles, median/best wall, tiles/s; `--stages`
+  timestamps the pipeline stages) + `tools/bench_sweep.sh` (AC state and
+  loadavg logged on every line; all 30 sweep runs on mains).
+- results (256x256 = 16 tiles, both base encoders, `doc/performance.md`,
+  raw TSV `doc/bench_sweep_2026-12-20.tsv`): best **11.0 tiles/s**
+  (NEO, fp32, batch 8). Batch 1->8 buys ~1.7x, 8->16 saturates. fp16:
+  ~9% less GPU time but flat-to-worse wall (half kernels not vectorised
+  enough to pay for themselves). Platform ranking NEO 11.0 / rusticl 3.4
+  (`RUSTICL_ENABLE=iris` needed to expose the GPU) / PoCL-cpu 1.6.
+- split at the best config: `gemm_big` 69% of GPU time, `attention_small`
+  29%; GPU 932 ms vs wall 1452 ms -> ~520 ms/run of per-launch
+  `clFinish` serialisation.
+- the 20 tiles/s target is **not met** (11.0): pipelining the launches
+  would reach the ~17 tiles/s GPU floor; beating it needs ~15% faster
+  gemm/attention kernels. Left as a decision for the next phase rather
+  than silently dropped.
+- regression: C suite 12/12 and Python suite 16/16 pass after the
+  launch-site refactor.
+
+*P10b (20 Dec 2026, session 2) - target pursued, then closed with
+evidence; see `doc/performance.md` § "P10b"*:
+- launch pipelining **kept**: the vit wrappers enqueue without draining
+  (contract documented in vit.c); every public call still ends in a
+  blocking read, denoise unaffected; clean-run best 11.1 -> 12.5
+  tiles/s; 12/12 + 16/16 green.
+- a 64x64-tile `gemm_mid` for the under-filled N = 768 GEMMs was
+  implemented and A/B-forced over 3 interleaved rounds: a uniform ~10-15%
+  **loss** - the GEMMs are weight-bandwidth-bound, not occupancy-bound.
+  Removed again; the negative result is documented.
+- tiles/s is flat (10.4-12.5) from 16 to 256 tiles: the ~10-12 tiles/s
+  ceiling is size-independent GPU saturation, not overhead.
+- ~2x kernel throughput (the only way to 20 tiles/s) is out of reach
+  within the goldens: native half2 (~3e-2) / int8-dp4a (~1e-2)
+  accumulation exceed the 5e-4 rel-L2 budget by 20-60x; fp16-with-fp32-
+  accumulation is already the safe optimum; the spectral attention shape
+  cannot cache K/V in local memory (40 + 51 KiB > 64 KiB) and a perfect
+  attention rewrite would leave the GEMM-bound floor anyway.
+- the machine cannot validate such a target regardless: concurrent
+  sessions put loadavg at 3-4/8 and identical binaries measured 1.37 s
+  and 3.28 s median minutes apart (12x spread on single launches).
+- **Decision needed** (options in doc/performance.md): accept ~12
+  tiles/s as the P10 baseline, relax the precision policy to allow a
+  half2/int8 GEMM, or retarget the number to stronger hardware. P11
+  (packaging) is unaffected by the choice.
+- *Decision 20 Dec 2026 (session 2): option 1 - ~12 tiles/s (NEO, fp32,
+  batch 8, pipelined) is the P10 baseline on this machine; the 20
+  tiles/s figure is re-targeted to stronger hardware or a precision-
+  policy change, whichever comes first. P10 closed.*
+
 ### P11: Packaging
 
 As `~/dev/yolo_opencl/debian` and `~/dev/sam3_opencl/debian`:
@@ -967,6 +1024,49 @@ tests under `nocheck`; a `.symbols` file for the library (after
 (`debian/tests/control`: `--version`, `info --json`, `selftest`, Python
 import); `lintian -I --pedantic` clean; install and removal test in a
 clean trixie schroot or container.
+
+*P11 - Done 20 Dec 2026 (packages built, lintian clean, tests verified
+against staged packages; the root-requiring install test is handed over)*:
+
+- `debian/` after the yolo/sam3 pattern: `libhscl0`, `libhscl-dev`,
+  `hscl`, `python3-hscl` (+ dbgsym), native 3.0, `Rules-Requires-Root:
+  no`, Multi-Arch same/foreign, Homepage/Vcs. Man pages ship through the
+  `.install` files (dh_compress compresses them), as in yolo/sam3 - no
+  separate `.manpages` files. The `hscl` package needs no selftest
+  data: every selftest check is synthetic (the stale comment in
+  `cli/hscl.c` said otherwise; fixed).
+- symbols file: 65 `hscl_*` symbols at `@Base 0.1.0` +
+  `Build-Depends-Package: libhscl-dev`; `DEBIAN/shlibs`
+  (`libhscl 0 libhscl0 (>= 0.1.0)`) generated from it, so the `hscl`
+  command gets `libhscl0 (>= 0.1.0)`.
+- GRASS: the package builds the raster3d reader backend against Debian's
+  `grass-dev` (8.4, `-DHSCL_GRASS_PREFIX=/usr/lib/grass84` from rules).
+  Verified first that a reader linked against 8.4 opens the 8.6-era
+  grid3d maps identically to the 8.6-linked build (`plumergat2lib_hyp4u1`
+  with its `hyper.json`, `C2RD_drone/mosaic_final`: same dims, georef,
+  wavelengths) - the risk-9 failure was specific to the standalone
+  `libras3d`.
+- dpkg-shlibdeps cannot parse the GRASS SONAMEs (`libgrass_g3d.8.4.so`:
+  version before `.so`, which `split_soname` rejects; `shlibs.local` is
+  never reached), so it would silently drop the dependency. `rules`
+  states it instead: `grass-core (>= 8.4.1)` via `dh_gencontrol
+  -Vgrass:Depends`, version taken from the installed grass-core. The
+  RUNPATH `/usr/lib/grass84/lib` (not on the system linker path; the
+  grass-core binaries themselves carry the same) is kept, with a
+  justified `custom-library-search-path` override per package.
+- `lintian -I --pedantic ../hscl_0.1.0_amd64.changes`: clean.
+- autopkgtest (`debian/tests/`: command `--version` + `info --json` +
+  `selftest`, python-module, c-program, cmake-program; PoCL, no GPU
+  needed): all four verified against a staged extraction of the built
+  `.deb`s - `hscl selftest` 6/6 PASS on the Iris Xe (denoise and
+  features really ran, weights present), the Python suite 16/16 with
+  the staged library, the C and CMake programs link and run against the
+  staged `-dev` files (the CMake config is relocatable).
+- **Handed over (needs root, unavailable in the build session)**:
+  `sudo apt install ./hscl_*.deb`, then `autopkgtest . -- null` (or a
+  clean `debian:trixie` container), and the removal check (`dpkg -L`
+  before/after `apt remove`). Packages are in `~/dev/` next to the
+  yolo/sam3 ones.
 
 ### P12: Geovision integration (geovision TODO item 12)
 

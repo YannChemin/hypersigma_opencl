@@ -266,6 +266,15 @@ void hscl_vit_scratch_free(struct hscl_vit_scratch *sc)
 
 /* ------------------------------------------------------------------ */
 /* Kernel launches.                                                    */
+/*                                                                       */
+/* Pipelining contract (P10): these wrappers ENQUEUE and return without  */
+/* draining the queue. The command queue is in-order, so a chain of      */
+/* launches (the block stack, a front-end GEMM into it) executes in      */
+/* order without host round-trips; the caller synchronises where it      */
+/* consumes device data on the host (the blocking read/map helpers, or   */
+/* an explicit clFinish). A runtime failure of a kernel then surfaces    */
+/* at the next such synchronisation, still inside the same public call.  */
+/* ------------------------------------------------------------------ */
 
 /* C = A x W^T + bias (+ R), act in {0 none, 1 GELU-erf}; single batch,
  * zero offsets/strides, alpha 1. W is [N, K] (the Linear / Conv2d
@@ -286,7 +295,11 @@ int hscl_vit_gemm(struct hscl_ocl *o, int M, int N, int K, cl_mem A, int lda,
 
     /* gemm_big needs lda, ldb (= K here, transb) and K multiples of 4;
      * every encoder shape satisfies that. The CPU profile gets the
-     * local-memory-free variant (PoCL). */
+     * local-memory-free variant (PoCL). A 64 x 64-tile variant for the
+     * shapes whose 128 x 128 grid cannot fill the device was measured
+     * (P10) and is a consistent ~10-15% loss: the N = 768 GEMMs are
+     * weight-bandwidth-bound, so halving the arithmetic intensity to
+     * buy work-groups loses more than the idle compute units cost. */
     if (o->arch == HSCL_ARCH_CPU)
         kname = "gemm_cpu_t";
     else if (K % 4 == 0 && lda % 4 == 0 && N % 4 == 0)
@@ -330,30 +343,24 @@ int hscl_vit_gemm(struct hscl_ocl *o, int M, int N, int K, cl_mem A, int lda,
         gws[0] = ((size_t)N + 127) / 128 * 16;
         gws[1] = ((size_t)M + 127) / 128 * 16;
         gws[2] = 1;
-        err = clEnqueueNDRangeKernel(o->queue, k, 3, NULL, gws, lws, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, "gemm_big", 3, gws, lws);
     }
     else if (strcmp(kname, "gemm_cpu_t") == 0) {
         gws[0] = ((size_t)N + 3) / 4;
         gws[1] = ((size_t)M + 1) / 2;
         gws[2] = 1;
-        err = clEnqueueNDRangeKernel(o->queue, k, 3, NULL, gws, NULL, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, "gemm_cpu_t", 3, gws, NULL);
     }
     else {
         gws[0] = ((size_t)N + 63) / 64 * 16;
         gws[1] = ((size_t)M + 63) / 64 * 16;
         gws[2] = 1;
-        err = clEnqueueNDRangeKernel(o->queue, k, 3, NULL, gws, lws, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, kname, 3, gws, lws);
     }
     if (err != CL_SUCCESS) {
         rc = hscl_ocl_check(err, kname);
         goto done;
     }
-    err = clFinish(o->queue);
-    if (err != CL_SUCCESS)
-        rc = hscl_ocl_check(err, "clFinish");
 
 done:
     clReleaseKernel(k);
@@ -397,21 +404,16 @@ int hscl_vit_layernorm(struct hscl_ocl *o, cl_mem Y, cl_mem X, cl_mem W,
     if (o->arch != HSCL_ARCH_CPU) {
         gws[0] = (size_t)rows * 256;
         gws[1] = gws[2] = 1;
-        err = clEnqueueNDRangeKernel(o->queue, k, 3, NULL, gws, lws, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, kname, 3, gws, lws);
     }
     else {
         gws[0] = (size_t)rows;
-        err = clEnqueueNDRangeKernel(o->queue, k, 1, NULL, gws, NULL, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, kname, 1, gws, NULL);
     }
     if (err != CL_SUCCESS) {
         rc = hscl_ocl_check(err, kname);
         goto done;
     }
-    err = clFinish(o->queue);
-    if (err != CL_SUCCESS)
-        rc = hscl_ocl_check(err, "clFinish");
 
 done:
     clReleaseKernel(k);
@@ -448,16 +450,12 @@ int hscl_vit_attention(struct hscl_ocl *o, int B, int N, cl_mem Y, cl_mem QKV)
     {
         size_t gws[1] = {(size_t)B * HSCL_VIT_HEADS * lsz};
 
-        err = clEnqueueNDRangeKernel(o->queue, k, 1, NULL, gws, &lsz, 0, NULL,
-                                     NULL);
+        err = hscl_ocl_launch(o, k, "attention_small", 1, gws, &lsz);
     }
     if (err != CL_SUCCESS) {
         rc = hscl_ocl_check(err, "attention_small");
         goto done;
     }
-    err = clFinish(o->queue);
-    if (err != CL_SUCCESS)
-        rc = hscl_ocl_check(err, "clFinish");
 
 done:
     clReleaseKernel(k);

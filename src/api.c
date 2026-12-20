@@ -163,6 +163,9 @@ void hscl_ctx_destroy(hscl_ctx *ctx)
             "free them before the context",
             ctx->nmodels);
     }
+    /* HSCL_PROFILE_KERNELS: the per-kernel report goes out through the
+     * context's log callback (a no-op when nothing was timed). */
+    hscl_ocl_profile_report(&ctx->ocl, ctx->log, ctx->log_user);
     hscl_ocl_free(&ctx->ocl);
     free(ctx);
 }

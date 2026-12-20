@@ -1,0 +1,31 @@
+time	label	ac	loadavg	profile	platform	device	precision	batch	size	ntiles	iters	median_s	best_s	tiles_s_med	tiles_s_best
+2026-12-20T07:49:09	neo-fp32-b1	ac=1	load=3.26 2.44 2.72	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp32	1	256x256	16	5	2.4928	2.3824	6.42	6.72
+2026-12-20T07:49:39	rusticl-fp32-b1	ac=1	load=2.85 2.42 2.70	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp32	1	256x256	16	3	10.0883	9.9943	1.59	1.60
+2026-12-20T07:50:35	pocl-fp32-b1	ac=1	load=1.70 2.19 2.61	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp32	1	256x256	16	3	10.8028	10.7990	1.48	1.48
+2026-12-20T07:51:19	neo-fp16-b1	ac=1	load=4.33 2.78 2.79	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp16	1	256x256	16	5	2.4892	2.4638	6.43	6.49
+2026-12-20T07:51:35	rusticl-fp16-b1	ac=1	load=3.45 2.68 2.76	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp16	1	256x256	16	3	10.8793	10.8791	1.47	1.47
+2026-12-20T07:52:25	pocl-fp16-b1	ac=1	load=1.58 2.29 2.62	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp16	1	256x256	16	3	11.1722	10.7760	1.43	1.48
+2026-12-20T07:53:22	neo-fp32-b2	ac=1	load=4.99 3.11 2.88	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp32	2	256x256	16	5	1.8899	1.7605	8.47	9.09
+2026-12-20T07:53:48	rusticl-fp32-b2	ac=1	load=3.91 3.00 2.85	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp32	2	256x256	16	3	6.1658	6.0606	2.59	2.64
+2026-12-20T07:54:14	pocl-fp32-b2	ac=1	load=2.50 2.75 2.77	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp32	2	256x256	16	3	10.2652	10.2423	1.56	1.56
+2026-12-20T07:54:56	neo-fp16-b2	ac=1	load=4.39 3.16 2.91	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp16	2	256x256	16	5	1.8794	1.7986	8.51	8.90
+2026-12-20T07:55:09	rusticl-fp16-b2	ac=1	load=3.85 3.10 2.89	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp16	2	256x256	16	3	6.8421	6.8235	2.34	2.34
+2026-12-20T07:55:38	pocl-fp16-b2	ac=1	load=2.83 2.92 2.84	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp16	2	256x256	16	3	10.4368	10.4034	1.53	1.54
+2026-12-20T07:56:23	neo-fp32-b4	ac=1	load=4.17 3.26 2.95	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp32	4	256x256	16	5	1.5095	1.5044	10.60	10.64
+2026-12-20T07:56:32	rusticl-fp32-b4	ac=1	load=3.68 3.18 2.93	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp32	4	256x256	16	3	5.1644	5.1465	3.10	3.11
+2026-12-20T07:56:54	pocl-fp32-b4	ac=1	load=2.58 2.96 2.86	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp32	4	256x256	16	3	11.2685	10.8766	1.42	1.47
+2026-12-20T07:57:39	neo-fp16-b4	ac=1	load=5.22 3.58 3.08	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp16	4	256x256	16	5	1.6540	1.6341	9.67	9.79
+2026-12-20T07:57:50	rusticl-fp16-b4	ac=1	load=4.83 3.58 3.09	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp16	4	256x256	16	3	6.0321	6.0064	2.65	2.66
+2026-12-20T07:58:16	pocl-fp16-b4	ac=1	load=3.25 3.31 3.01	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp16	4	256x256	16	3	10.5739	10.5542	1.51	1.52
+2026-12-20T07:59:00	neo-fp32-b8	ac=1	load=4.79 3.71 3.16	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp32	8	256x256	16	5	1.4527	1.4427	11.01	11.09
+2026-12-20T07:59:10	rusticl-fp32-b8	ac=1	load=4.21 3.62 3.13	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp32	8	256x256	16	3	4.7039	4.6987	3.40	3.41
+2026-12-20T07:59:29	pocl-fp32-b8	ac=1	load=3.09 3.40 3.07	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp32	8	256x256	16	3	9.9611	9.9504	1.61	1.61
+2026-12-20T08:00:10	neo-fp16-b8	ac=1	load=5.91 4.07 3.31	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp16	8	256x256	16	5	1.5798	1.5234	10.13	10.50
+2026-12-20T08:00:21	rusticl-fp16-b8	ac=1	load=5.15 3.97 3.29	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp16	8	256x256	16	3	5.9262	5.8984	2.70	2.71
+2026-12-20T08:00:47	pocl-fp16-b8	ac=1	load=3.61 3.70 3.22	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp16	8	256x256	16	3	11.3648	11.3070	1.41	1.42
+2026-12-20T08:01:34	neo-fp32-b16	ac=1	load=6.07 4.32 3.45	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp32	16	256x256	16	5	1.5053	1.4885	10.63	10.75
+2026-12-20T08:01:44	rusticl-fp32-b16	ac=1	load=5.92 4.39 3.49	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp32	16	256x256	16	3	4.7556	4.7544	3.36	3.37
+2026-12-20T08:02:04	pocl-fp32-b16	ac=1	load=4.83 4.22 3.44	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp32	16	256x256	16	3	11.3004	11.2694	1.42	1.42
+2026-12-20T08:02:51	neo-fp16-b16	ac=1	load=7.80 5.09 3.78	igpu	Intel(R) OpenCL Graphics	Intel(R) Iris(R) Xe Graphics	fp16	16	256x256	16	5	1.6472	1.4898	9.71	10.74
+2026-12-20T08:03:03	rusticl-fp16-b16	ac=1	load=6.83 4.97 3.76	igpu	rusticl	Mesa Intel(R) Iris(R) Xe Graphics (TGL GT2)	fp16	16	256x256	16	3	5.0728	5.0644	3.15	3.16
+2026-12-20T08:03:25	pocl-fp16-b16	ac=1	load=4.92 4.67 3.69	cpu	Portable Computing Language	cpu-skylake-avx512-11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz	fp16	16	256x256	16	3	11.3721	9.9334	1.41	1.61

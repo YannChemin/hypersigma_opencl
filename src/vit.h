@@ -81,7 +81,9 @@ void hscl_vit_scratch_free(struct hscl_vit_scratch *sc);
  * single batch, zero offsets/strides, alpha 1. W is [N, K] (the
  * Linear / Conv2d layout, transb). Kernel choice: cpu profile ->
  * gemm_cpu_t (no local memory, PoCL), else gemm_big when K, lda and N
- * are multiples of 4, else the generic gemm. */
+ * are multiples of 4, else the generic gemm. The launches are
+ * enqueued without draining the queue (see the pipelining contract in
+ * vit.c). */
 int hscl_vit_gemm(struct hscl_ocl *ocl, int M, int N, int K, cl_mem A, int lda,
                   cl_mem W, cl_mem bias, cl_mem R, cl_mem C, int act);
 

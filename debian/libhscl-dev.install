@@ -1,0 +1,5 @@
+usr/include/hscl.h
+usr/lib/*/libhscl.so
+usr/lib/*/pkgconfig/hscl.pc
+usr/lib/*/cmake/hscl/
+usr/share/man/man3/libhscl.3

@@ -4,6 +4,21 @@ build/
 *.so
 *.so.*
 
+# Packaging output (see debian/).
+/obj-*/
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/*.substvars
+debian/libhscl0/
+debian/libhscl-dev/
+debian/hscl/
+debian/python3-hscl/
+debian/tmp/
+*.deb
+*.changes
+*.buildinfo
+
 # Python reference environment (tests/.venv, see TODO.md P0.1)
 tests/.venv/
 __pycache__/

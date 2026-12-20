@@ -108,6 +108,41 @@ struct candidate {
     cl_device_id device;
 };
 
+/* Case-insensitive substring search (strcasestr is a GNU extension). */
+static int contains_ci(const char *hay, const char *needle)
+{
+    size_t i, j, nl = strlen(needle);
+
+    if (!nl)
+        return 1;
+    for (i = 0; hay[i]; i++) {
+        for (j = 0; j < nl && hay[i + j] &&
+                    tolower((unsigned char)hay[i + j]) ==
+                        tolower((unsigned char)needle[j]);
+             j++)
+            ;
+        if (j == nl)
+            return 1;
+    }
+    return 0;
+}
+
+/* HSCL_PLATFORM: keep only the platforms whose name contains it (a
+ * substring, case-insensitive), e.g. "rusticl" or "intel". NULL or
+ * empty: every platform. */
+static int platform_wanted(cl_platform_id p)
+{
+    const char *want = getenv("HSCL_PLATFORM");
+    char name[256];
+
+    if (!want || !*want)
+        return 1;
+    if (clGetPlatformInfo(p, CL_PLATFORM_NAME, sizeof(name), name, NULL) !=
+        CL_SUCCESS)
+        return 0;
+    return contains_ci(name, want);
+}
+
 /* Append the devices of the given type found on all platforms, in
  * platform order, without duplicates. */
 static int list_devices(cl_device_type type, struct candidate *out, int n,
@@ -121,6 +156,8 @@ static int list_devices(cl_device_type type, struct candidate *out, int n,
     if (clGetPlatformIDs(16, platforms, &np) != CL_SUCCESS)
         return n;
     for (p = 0; p < np; p++) {
+        if (!platform_wanted(platforms[p]))
+            continue;
         if (clGetDeviceIDs(platforms[p], type, 8, devices, &nd) != CL_SUCCESS)
             continue;
         for (d = 0; d < nd && n < max; d++) {
@@ -278,7 +315,8 @@ static int try_device(struct hscl_ocl *o, const struct candidate *c, char *log,
         }
     }
     /* Developer aid: HSCL_PROFILE_KERNELS=1 times every kernel launch
-     * (the per-kernel report comes with P10). */
+     * (hscl_ocl_launch accumulates the GPU time per kernel; the report
+     * goes out through the context's log callback at destroy). */
     o->profile_kernels = getenv("HSCL_PROFILE_KERNELS") != NULL;
     {
         cl_int qerr;
@@ -702,6 +740,103 @@ cl_kernel hscl_ocl_kernel(struct hscl_ocl *o, const char *name)
         return NULL;
     }
     return k;
+}
+
+/* Accumulate one timed launch under `name` (a distinct name gets one
+ * of the HSCL_PROF_MAX slots; past that, launches are not timed). */
+static void hscl_prof_add(struct hscl_ocl *o, const char *name, cl_ulong ns)
+{
+    int i;
+
+    for (i = 0; i < o->prof_n; i++)
+        if (strcmp(o->prof[i].name, name) == 0)
+            break;
+    if (i == o->prof_n) {
+        if (o->prof_n >= HSCL_PROF_MAX)
+            return; /* Table full: skip the accounting. */
+        snprintf(o->prof[i].name, sizeof(o->prof[i].name), "%s", name);
+        o->prof[i].min_ns = (cl_ulong)-1;
+        o->prof[i].max_ns = 0;
+        o->prof_n++;
+    }
+    o->prof[i].n++;
+    o->prof[i].total_ns += ns;
+    if (ns < o->prof[i].min_ns)
+        o->prof[i].min_ns = ns;
+    if (ns > o->prof[i].max_ns)
+        o->prof[i].max_ns = ns;
+}
+
+cl_int hscl_ocl_launch(struct hscl_ocl *o, cl_kernel k, const char *name,
+                       cl_uint work_dim, const size_t *gws, const size_t *lws)
+{
+    cl_event ev = NULL;
+    cl_int err;
+
+    if (!o->profile_kernels)
+        return clEnqueueNDRangeKernel(o->queue, k, work_dim, NULL, gws, lws, 0,
+                                      NULL, NULL);
+    err = clEnqueueNDRangeKernel(o->queue, k, work_dim, NULL, gws, lws, 0, NULL,
+                                 &ev);
+    if (err != CL_SUCCESS)
+        return err;
+    err = clWaitForEvents(1, &ev);
+    if (err == CL_SUCCESS) {
+        cl_ulong t0 = 0, t1 = 0;
+
+        clGetEventProfilingInfo(ev, CL_PROFILING_COMMAND_START, sizeof(t0), &t0,
+                                NULL);
+        clGetEventProfilingInfo(ev, CL_PROFILING_COMMAND_END, sizeof(t1), &t1,
+                                NULL);
+        hscl_prof_add(o, name, t1 > t0 ? t1 - t0 : 0);
+    }
+    clReleaseEvent(ev);
+    return err;
+}
+
+void hscl_ocl_profile_report(struct hscl_ocl *o,
+                             void (*log)(void *user, int level,
+                                         const char *msg),
+                             void *user)
+{
+    int order[HSCL_PROF_MAX], i, j;
+    cl_ulong total = 0;
+
+    if (!o->profile_kernels || o->prof_n == 0 || !log)
+        return;
+    /* Slowest first: selection sort over the entry indices. */
+    for (i = 0; i < o->prof_n; i++)
+        order[i] = i;
+    for (i = 0; i < o->prof_n; i++)
+        for (j = i + 1; j < o->prof_n; j++)
+            if (o->prof[order[j]].total_ns > o->prof[order[i]].total_ns) {
+                int t = order[i];
+
+                order[i] = order[j];
+                order[j] = t;
+            }
+    for (i = 0; i < o->prof_n; i++) {
+        const struct hscl_prof_entry *e = &o->prof[order[i]];
+        char line[256];
+
+        total += e->total_ns;
+        snprintf(line, sizeof(line),
+                 "  %-22s n=%-7lu total=%9.2f ms  avg=%9.1f us  "
+                 "min=%8.1f us  max=%9.1f us",
+                 e->name, e->n, e->total_ns / 1e6,
+                 e->n ? (double)e->total_ns / e->n / 1e3 : 0.0,
+                 e->min_ns == (cl_ulong)-1 ? 0.0 : e->min_ns / 1e3,
+                 e->max_ns / 1e3);
+        log(user, 0, line);
+    }
+    {
+        char line[128];
+
+        snprintf(line, sizeof(line),
+                 "  %-22s            total=%9.2f ms  (%d kernels)", "TOTAL",
+                 total / 1e6, o->prof_n);
+        log(user, 0, line);
+    }
 }
 
 void hscl_ocl_release(cl_mem *m)

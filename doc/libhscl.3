@@ -263,6 +263,24 @@ and
 .BR hscl_abi_version ()
 report the library's version and ABI; the ABI is bumped with the SONAME
 on any incompatible change.
+.SH ENVIRONMENT
+.B HSCL_PROFILE
+and
+.B HSCL_PRECISION
+default the context options;
+.B HSCL_PLATFORM
+restricts device selection to the platforms whose name contains it;
+.B HSCL_PROFILE_KERNELS
+times every kernel launch and reports the per-kernel GPU time through
+the context's log callback at
+.BR hscl_ctx_destroy ()
+(a profiling aid: it serialises the launches);
+.B HSCL_DEBUG
+logs the chosen device to stderr;
+.B HSCL_MODELS
+locates the checkpoints;
+.B HSCL_OFFLINE=1
+refuses downloads.
 .SH SEE ALSO
 .BR hscl (1),
 the Python module

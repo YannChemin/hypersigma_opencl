@@ -41,6 +41,16 @@ enum hscl_arch {
     HSCL_ARCH_EGPU
 };
 
+/* One profiled kernel (HSCL_PROFILE_KERNELS): GPU time of every launch
+ * under one name, accumulated in hscl_ocl_launch(). */
+#define HSCL_PROF_MAX 48
+struct hscl_prof_entry {
+    char name[48];
+    unsigned long n;   /* launches */
+    cl_ulong total_ns; /* sum of START..END */
+    cl_ulong min_ns, max_ns;
+};
+
 struct hscl_ocl {
     cl_platform_id platform;
     cl_device_id device;
@@ -59,7 +69,9 @@ struct hscl_ocl {
     int arch;            /* enum hscl_arch. */
     int fp16;            /* Tensor storage is IEEE half (precision=fp16). */
     int profile_kernels; /* HSCL_PROFILE_KERNELS: time every launch. */
-    cl_mem staging;      /* Pinned staging buffer (egpu). */
+    struct hscl_prof_entry prof[HSCL_PROF_MAX];
+    int prof_n;     /* Entries in use (names distinct). */
+    cl_mem staging; /* Pinned staging buffer (egpu). */
     void *staging_ptr;
     size_t staging_size;
 };
@@ -96,6 +108,25 @@ const char *hscl_ocl_errstr(cl_int err);
 
 /* Kernel by name (NULL and a message on failure). */
 cl_kernel hscl_ocl_kernel(struct hscl_ocl *o, const char *name);
+
+/* Enqueue one NDRange, a drop-in for clEnqueueNDRangeKernel (same
+ * cl_int result). With HSCL_PROFILE_KERNELS the queue is created with
+ * CL_QUEUE_PROFILING_ENABLE, the launch gets an event that is waited
+ * on, and the GPU time (START..END) is accumulated under `name` (a
+ * table of HSCL_PROF_MAX distinct names; launches past it are not
+ * timed). The caller keeps its own clFinish() when it wants the queue
+ * drained; profiling waits make those no-ops. */
+cl_int hscl_ocl_launch(struct hscl_ocl *o, cl_kernel k, const char *name,
+                       cl_uint work_dim, const size_t *gws, const size_t *lws);
+
+/* One line per profiled kernel, slowest first, plus a total, through
+ * log(user, 0, ...) (NULL: no-op). A no-op unless launches were timed
+ * (HSCL_PROFILE_KERNELS). Called by hscl_ctx_destroy() when the
+ * context has a log callback. */
+void hscl_ocl_profile_report(struct hscl_ocl *o,
+                             void (*log)(void *user, int level,
+                                         const char *msg),
+                             void *user);
 
 /* Buffer helpers. alloc/upload allocate in the placement the profile
  * wants (host-allocated only on CPU devices, mapped transfers on iGPU);

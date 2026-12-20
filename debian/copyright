@@ -1,0 +1,47 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: hscl
+Source: https://github.com/YannChemin/hypersigma_opencl
+
+Files: *
+Copyright: none (public domain dedication)
+License: Unlicense
+
+Files: debian/*
+Copyright: 2026 Yann Chemin <dr.yann.chemin@gmail.com>
+License: Unlicense
+
+Comment:
+ The HyperSIGMA model code and checkpoints are from Wuhan University
+ (WHU-Sigma), Apache-2.0:
+ https://github.com/WHU-Sigma/HyperSIGMA,
+ https://huggingface.co/WHU-Sigma/HyperSIGMA, paper "HyperSIGMA:
+ Hyperspectral Intelligence Comprehension Foundation Model", IEEE
+ TPAMI 2025, arXiv:2406.11519. They are not shipped in any package:
+ the hscl fetch command (or the first command that needs a model)
+ downloads the checkpoints on first use, under their own licence.
+
+License: Unlicense
+ This is free and unencumbered software released into the public domain.
+ .
+ Anyone is free to copy, modify, publish, use, compile, sell, or
+ distribute this software, either in source code form or as a compiled
+ binary, for any purpose, commercial or non-commercial, and by any
+ means.
+ .
+ In jurisdictions that recognize copyright laws, the author or authors
+ of this software dedicate any and all copyright interest in the
+ software to the public domain. We make this dedication for the benefit
+ of the public at large and to the detriment of our heirs and
+ successors. We intend this dedication to be an overt act of
+ relinquishment in perpetuity of all present and future rights to this
+ software under copyright law.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+ IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+ OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ OTHER DEALINGS IN THE SOFTWARE.
+ .
+ For more information, please refer to <https://unlicense.org>

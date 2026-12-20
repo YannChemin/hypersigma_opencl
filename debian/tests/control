@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Unlicense
+# OpenCL runs on the CPU through PoCL, so the tests need no GPU. The
+# HyperSIGMA checkpoints are not packaged: hscl selftest skips the
+# denoise and features checks when they are missing, and the Python
+# tests skip what needs them.
+
+Test-Command: hscl --version && hscl info --json && hscl selftest
+Depends: hscl, pocl-opencl-icd
+Restrictions: allow-stderr, superficial
+
+Tests: python-module
+Depends: python3-hscl, pocl-opencl-icd, python3-pytest, python3-numpy
+Restrictions: allow-stderr
+
+Tests: c-program
+Depends: libhscl-dev, build-essential, pkgconf
+Restrictions: allow-stderr
+
+Tests: cmake-program
+Depends: libhscl-dev, build-essential, cmake
+Restrictions: allow-stderr
