@@ -1,0 +1,270 @@
+.\" SPDX-License-Identifier: Unlicense
+.TH LIBHSCL 3 "December 2026" "libhscl 0.1.0" "Library calls"
+.SH NAME
+libhscl \- the HyperSIGMA hyperspectral foundation model on OpenCL: C API
+.SH SYNOPSIS
+.nf
+.B #include <hscl.h>
+.B "cc program.c $(pkg-config --cflags --libs hscl)"
+.fi
+.SH DESCRIPTION
+.B libhscl
+runs
+.IR HyperSIGMA
+(the hyperspectral foundation model of WHU-Sigma, IEEE TPAMI 2025) on any
+OpenCL 1.2 device, with no PyTorch, CUDA, OpenMMLab or Python. The frozen
+spatial and spectral MAE encoders produce per-tile tokens, dense feature
+maps and PCA projections; the two released fine-tuned
+.B SSFusionFramework
+checkpoints denoise 191-band HYDICE cubes; CPU host heads (k-means, linear
+probes, change, similarity) analyse the features.
+.PP
+The API is object-based: an opaque
+.BR hscl_ctx
+(an OpenCL device),
+.BR hscl_model
+(a checkpoint loaded on a context),
+.B hscl_cube_t
+(a hyperspectral cube in memory),
+.B hscl_prepared
+(a preprocessed copy) and
+.B hscl_features
+(the products of a run). Every structure with options has a
+.BR *_options_default ()
+initialiser. Contexts are independent (two in one process work) and
+thread-safe across contexts; a model borrows its context's device and
+must be freed before the context.
+.SH ERROR HANDLING
+Every call that can fail returns
+.B HSCL_OK
+(0) or a negative
+.B HSCL_E*
+code
+(.B HSCL_E_IO ,
+.BR HSCL_E_FORMAT ,
+.BR HSCL_E_MEM ,
+.BR HSCL_E_RANGE ,
+.BR HSCL_E_NOTFOUND ,
+.BR HSCL_E_UNSUPPORTED ,
+.BR HSCL_E_INTERNAL );
+the message is in a thread-local buffer read with
+.BR hscl_errmsg ()
+(code:
+.BR hscl_errcode ())
+and, for the calls taking them, copied into the caller's
+.B (err, errlen)
+buffer. The library prints nothing, never calls
+.BR exit ()
+and keeps no global state; progress goes to the context's callback, and
+MetaMonitor slot files are the default sink
+(.B hscl_ctx_options.metamonitor = 0
+turns them off).
+.SH OBJECTS
+.TP
+.B hscl_ctx
+The OpenCL device.
+.BR hscl_ctx_create ( opts , err , errlen )
+opens one:
+.I opts
+is initialised with
+.BR hscl_ctx_options_default ()
+and carries the device profile
+(.B HSCL_PROFILE_AUTO ,
+.BR _CPU ,
+.BR _IGPU ,
+.BR _DGPU ,
+.BR _EGPU ),
+the tensor precision
+(.B HSCL_PRECISION_FP32 ,
+.BR _FP16 ),
+optional progress and log callbacks.
+.B hscl_list_devices
+prints the platforms and devices to a
+.BR FILE .
+.TP
+.B Weights
+.BR hscl_default_models_dir ()
+($HSCL_MODELS, else
+.IR $HOME/models/hypersigma ),
+.BR hscl_weights_status ( variant , &status )
+(present / missing / unconverted, a size check only) and
+.BR hscl_fetch ( variant , progress , user , err , errlen )
+(the resumable, sha256-checked download of the pinned checkpoints;
+refused when
+.B HSCL_OFFLINE=1
+unless the cache is valid).
+.TP
+.B hscl_model
+A checkpoint loaded on a context:
+.BR hscl_model_load ( ctx , kind , variant , opts , err , errlen )
+with kind
+.BR HSCL_SPAT ,
+.BR HSCL_SPEC ,
+.BR HSCL_DENOISE_GAUSSIAN ,
+.BR HSCL_DENOISE_COMPLEX
+or
+.B HSCL_FUSION
+(part C, not supported yet);
+.B hscl_model_info
+reports width, depth, tokens and bands;
+.B hscl_model_free
+releases it.
+.TP
+.B hscl_cube_t
+A cube: [height][width][bands] float32, NaN where there is no data, plus
+georeferencing when the source carried one.
+.BR hscl_cube_read ( path , opts , &cube , err , errlen )
+opens any GDAL raster or a GRASS raster3d (one location per process);
+.BR hscl_cube_from_array ( data , bands , rows , cols , layout , ... )
+adopts a caller buffer without a copy (HWC) or transposes CHW into a fresh
+copy;
+.B hscl_cube_free
+releases it (an adopted buffer belongs to the caller).
+.TP
+.B hscl_prepared
+.BR hscl_prepare ( cube , opts , &prepared , err , errlen )
+applies the documented order GSD block averaging, band-grid selection,
+scale
+(.B HSCL_SCALE_NONE ,
+.BR _REFLECTANCE ,
+.BR _MINMAX )
+to a deep copy. MINMAX keeps its input-domain bounds, so
+.B hscl_denoise
+undoes the mapping.
+.TP
+.B hscl_features
+.BR hscl_features_run ( spat , spec , prepared , opts , &out , err , errlen )
+runs the frozen encoders over the 64 x 64 tiles of the prepared cube (at
+least one encoder). Products are
+.B hscl_tensor_t
+descriptors (shape, strides, data) owned by the result, read with
+.BR hscl_features_tensor ( f , name ):
+.BR spat_tokens ,
+.BR spec_tokens ,
+.BR spat_pooled ,
+.BR spec_pooled ,
+.BR fused ,
+.BR tile_valid ,
+.BR dense ,
+.BR pca_components ,
+.BR pca_mean ,
+.BR pca_ev
+(NULL when the product does not exist); scalars (ntiles, tile, overlap,
+stride, width, height, bands, dim, dense_dim, pca_k) with
+.BR hscl_features_int .
+The descriptor of
+.B hscl_features_tensor
+is thread-local and valid only until the next call: copy the struct by
+value.
+.TP
+.B Denoising
+.BR hscl_denoise ( model , prepared , &out_cube , opts , err , errlen )
+runs the
+.B SSFusionFramework
+graph (64 x 64 tiles, 191 HYDICE bands, overlap blending) and returns the
+denoised cube; a recorded MINMAX scale is undone. The options resample
+the output onto target centre wavelengths
+(.B tgt_wl ,
+.BR tgt_fwhm ;
+approximate).
+.TP
+.B Host heads
+.BR hscl_kmeans ( X , n , dim , valid , opts , &res , err , errlen )
+(deterministic k-means++, spherical by default),
+.BR hscl_probe_fit / hscl_probe_predict
+(ridge, logistic or k-NN against class ids),
+.BR hscl_change ( A , B , n , dim , valid , out )
+(1 \- cos per row) and
+.BR hscl_similarity / hscl_topk
+(cosine search). Labels come from
+.BR hscl_labels_raster ( path , ... )
+or
+.BR hscl_labels_polygons ( path , width , height , gt , field , ... )
+and are stamped per tile with
+.BR hscl_labels_to_tiles .
+.TP
+.B Writers
+.BR hscl_write_npy ,
+.BR hscl_read_npy ,
+.BR hscl_write_geotiff
+(multi-band float32, georeferencing when given) and
+.BR hscl_write_json ( path , features , err , errlen )
+(the index JSON of a features run).
+.SH EXAMPLE
+.nf
+#include <hscl.h>
+#include <stdio.h>
+
+int main(void)
+{
+    char err[512];
+    hscl_ctx_options_t co;
+    hscl_ctx *ctx;
+    hscl_model *spat, *spec;
+    hscl_read_opts ro;
+    hscl_cube_t *cube;
+    hscl_prep_options_t po;
+    hscl_prepared *prep;
+    hscl_features_options_t fo;
+    hscl_features *f;
+    const hscl_tensor_t *t;
+
+    hscl_ctx_options_default(&co);          /* auto profile, fp32 */
+    ctx = hscl_ctx_create(&co, err, sizeof err);
+    if (!ctx) {
+        fprintf(stderr, "%s\\n", err);
+        return 1;
+    }
+    hscl_model_options_t mo;
+    hscl_model_options_default(&mo);        /* pinned checkpoints */
+    spat = hscl_model_load(ctx, HSCL_SPAT, NULL, &mo, err, sizeof err);
+    spec = hscl_model_load(ctx, HSCL_SPEC, NULL, &mo, err, sizeof err);
+    if (!spat || !spec) { /* err */ }
+
+    hscl_read_opts_default(&ro);
+    if (hscl_cube_read("scene.tif", &ro, &cube, err, sizeof err))
+        return 1;
+    hscl_prep_options_default(&po);
+    po.scale = HSCL_SCALE_NONE;
+    if (hscl_prepare(cube, &po, &prep, err, sizeof err))
+        return 1;
+    hscl_cube_free(cube);
+
+    hscl_features_options_default(&fo);
+    if (hscl_features_run(spat, spec, prep, &fo, &f, err, sizeof err))
+        return 1;
+    t = hscl_features_tensor(f, "fused");   /* [ntiles, 1536] */
+    printf("%d tiles x %d dims\\n", hscl_features_int(f, "ntiles"),
+           t->dims[1]);
+    hscl_features_free(f);
+    hscl_prepared_free(prep);
+    hscl_model_free(spec);
+    hscl_model_free(spat);
+    hscl_ctx_destroy(ctx);
+    return 0;
+}
+.fi
+.SH LINKING
+.PP
+pkg-config:
+.B "cc program.c $(pkg-config --cflags --libs hscl)"
+; CMake:
+.BR "find_package(hscl REQUIRED)" ,
+target
+.BR hscl::hscl .
+The shared library is
+.BR libhscl.so.0 ;
+the Python module
+.B hscl
+(package python3-hscl) binds the same header through ctypes.
+.SH VERSIONS
+.BR hscl_version ()
+and
+.BR hscl_abi_version ()
+report the library's version and ABI; the ABI is bumped with the SONAME
+on any incompatible change.
+.SH SEE ALSO
+.BR hscl (1),
+the Python module
+.BR hscl (3)
+(package python3-hscl).

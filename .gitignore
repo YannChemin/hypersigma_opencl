@@ -1,0 +1,15 @@
+# Build
+build/
+*.o
+*.so
+*.so.*
+
+# Python reference environment (tests/.venv, see TODO.md P0.1)
+tests/.venv/
+__pycache__/
+*.pyc
+
+# Model weights and converted tensors: fetched or derived, never committed
+*.pth
+*.hscl
+*.part

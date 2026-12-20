@@ -1,0 +1,251 @@
+.\" SPDX-License-Identifier: Unlicense
+.TH HSCL 1 "December 2026" "hscl 0.1.0" "User Commands"
+.SH NAME
+hscl \- run HyperSIGMA, the WHU-Sigma hyperspectral foundation model, on OpenCL devices
+.SH SYNOPSIS
+.B hscl
+[\fB\-\-version\fR]
+.IR SUBCOMMAND
+[\fIoptions\fR]
+[\fIarguments\fR...]
+.SH DESCRIPTION
+.B hscl
+runs
+.IR HyperSIGMA
+(the hyperspectral foundation model of WHU-Sigma, IEEE TPAMI 2025) on any
+OpenCL 1.2 device: an integrated GPU (Intel NEO, Mesa rusticl), a discrete
+or external GPU, or a CPU through PoCL. Neither Python, PyTorch, CUDA nor
+OpenMMLab is needed. It is a thin command-line layer over the shared
+library
+.BR libhscl (3);
+everything it does is available from C and Python through the same API.
+.PP
+A
+.I CUBE
+argument is a hyperspectral image: any raster GDAL reads (GeoTIFF, ENVI,
+\&...), or a GRASS raster3d map with
+.BR \-\-grass\-map .
+The cube is [height][width][bands] float32, NaN where there is no data.
+.PP
+The frozen encoders see 64 x 64 pixel, 100-band tiles. Larger cubes are
+tiled with an optional
+.BR \-\-overlap ;
+the products are assembled back onto the full grid. The two released
+fine-tuned denoising models see 64 x 64 tiles of 191 HYDICE bands.
+.SH SUBCOMMANDS
+.TP
+.B info
+Print the library version and ABI, the OpenCL device and profile in use,
+and the state of the checkpoints (\fBmissing\fR, \fBpresent\fR,
+\fBunconverted\fR: present but not at the pinned size).
+.TP
+.BI fetch " [variant|all]"
+Download the pinned checkpoints into the models directory (default
+\fB$HSCL_MODELS\fR, else \fI$HOME/models/hypersigma\fR): resumable,
+size- and sha256-checked.
+.I variant
+is
+.BR spat ,
+.BR spec ,
+.BR denoise\-gaussian ,
+.BR denoise\-complex
+or
+.BR all
+(the default). No download is ever attempted silently: with
+.B HSCL_OFFLINE=1
+the command refuses unless the cache is already valid.
+.TP
+.B selftest
+Built-in device and pipeline checks (the golden tests shipped with the
+package).
+.TP
+.BI features " CUBE [OUTDIR]"
+Run the frozen spatial and spectral encoders over the cube and write the
+products into OUTDIR (default: the cube's directory), named after the
+cube: per-tile tokens
+.BR _spat_tokens.npy ", " _spec_tokens.npy
+([ntiles, 64, 768] and [ntiles, 100, 768]), the pooled and fused
+embeddings, the dense maps, the tile windows and an index JSON.
+.RS
+.TP
+.B \-\-pca K
+project the dense maps onto K principal components fitted on the pooled
+spatial features (needs at least two tiles).
+.TP
+.B \-\-no\-spat , \-\-no\-spec
+skip one of the two encoders.
+.RE
+.TP
+.BI denoise " CUBE OUT"
+Denoise the cube with a released fine-tuned model (the
+.B SSFusionFramework
+graph) and write OUT: a GeoTIFF when OUT ends in a raster extension, a
+raw .npy otherwise. The input is resampled to the 191-band HYDICE grid
+(BR \-\-bands hydice
+by default); when the preprocessing applied a min-max scale, the mapping
+is undone so the output stays in the input's domain.
+.RS
+.TP
+.B \-\-model M
+.BR denoise\-gaussian
+(default) or
+.BR denoise\-complex .
+.TP
+.BI \-\-to\-native " TARGETS.npy"
+resample the output back onto the centre wavelengths of TARGETS.npy
+(Gaussian interpolation; flagged as approximate in the JSON).
+.RE
+.TP
+.BI cluster " CUBE [OUTDIR]"
+k-means on the fused per-tile features (spherical geometry: the rows are
+L2-normalised first); writes the labels and the centroids, and stamps the
+per-tile majority class onto a pixel map when a label grid is known.
+.RS
+.TP
+.BI \-\-k " K"
+number of clusters (2 to 64).
+.RE
+.TP
+.BI probe " CUBE [OUTDIR]"
+Fit a linear probe on the fused features against a label raster and write
+the agreement, the per-class metrics and the predictions.
+.RS
+.TP
+.BI \-\-labels " FILE"
+a single-band label raster (GeoTIFF, ENVI, ...; NaN and negatives are
+unlabeled).
+.TP
+.BI \-\-method " M"
+.BR ridge
+(closed form, default),
+.BR logistic
+(multinomial) or
+.BR knn
+(cosine top-k vote).
+.TP
+.BI \-\-k " K" , \-\-weighted
+k-NN neighbours and distance-weighted vote.
+.RE
+.TP
+.BI change " A B [OUTDIR]"
+Per-tile 1 \- cos(A, B) change map between two co-registered cubes.
+.TP
+.BI search " DB.npy"
+Cosine similarity search of a query against the feature rows of DB.npy.
+.RS
+.TP
+.BI \-\-query " Q.npy"
+the query row (or rows); default: the first row.
+.RE
+.SH OPTIONS
+.TP
+.B \-\-version
+print the version and exit.
+.TP
+.BI \-\-profile " P"
+the device profile:
+.BR auto
+(default: the best available),
+.BR cpu ,
+.BR igpu ,
+.BR dgpu ,
+.BR egpu .
+.TP
+.BI \-\-precision " P"
+.B fp32
+(default) or
+.BR fp16
+tensor storage (needs cl_khr_fp16; the arithmetic stays float).
+.TP
+.BI \-\-models\-dir " D"
+the checkpoint directory (default
+.BR $HSCL_MODELS ,
+else
+.IR $HOME/models/hypersigma ).
+.TP
+.BI \-\-spat\-ckpt " F" , \-\-spec\-ckpt " F" , \-\-dn\-ckpt " F"
+load an explicit checkpoint file instead of the pinned one.
+.TP
+.BI \-\-grass\-map " NAME" , \-\-grass\-location " L" , \-\-grass\-gisdbase " D" , \-\-grass\-gisbase " B"
+read a GRASS raster3d map instead of a file (only one GRASS location can
+be initialised per process).
+.TP
+.BI \-\-win " x0 y0 w h"
+a sub-window of the source, in pixels from the north-west corner.
+.TP
+.BI \-\-overlap " N"
+tile overlap in pixels (features and denoising).
+.TP
+.BI \-\-batch " N"
+tiles per encoder batch (default 4).
+.TP
+.BI \-\-scale " S"
+.B none
+(default),
+.B reflectance
+(stored / 10000, the C2RD convention) or
+.B minmax
+(each cube mapped onto [0, 1]; the bounds are kept so that
+.B denoise
+undoes the mapping).
+.TP
+.BI \-\-bands " SPEC"
+band-grid specification:
+.BR hydice
+(the 191 released denoising bands),
+.BR hyperion ,
+.BR "window:<a>-<b>" ,
+.BR "select:<n>" .
+.TP
+.BI \-\-gsd " G"
+target pixel size in metres (block averaging).
+.TP
+.B \-\-no\-mm
+no MetaMonitor progress slots (the library reports progress there by
+default; the CLI also prints to stderr unless
+.BR \-\-quiet ).
+.TP
+.B \-\-json
+one JSON document on stdout (the product summary; nothing else is
+printed).
+.TP
+.B \-\-quiet
+no progress on stderr.
+.SH ENVIRONMENT
+.TP
+.B HSCL_MODELS
+the models directory (default
+.IR $HOME/models/hypersigma ).
+.TP
+.B HSCL_LIBRARY
+used by the Python module, not by the CLI.
+.TP
+.B HSCL_OFFLINE
+when set to 1,
+.B fetch
+refuses to download unless the cache is already valid.
+.TP
+.B HSCL_GRASS_PREFIX
+the GRASS installation whose raster3d library to link (build time).
+.SH EXAMPLES
+.TP
+Download the two base encoders and check the device:
+.B hscl fetch spat spec && hscl info
+.TP
+Features of a drone cube, PCA to 32 components, as JSON:
+.B hscl features scene.tif \-\-pca 32 \-\-json
+.TP
+Denoise a 191-band HYDICE tile with the Gaussian model:
+.B hscl denoise hydice.tif clean.tif \-\-bands hydice
+.TP
+Cluster the tiles of a cube into 8 classes:
+.B hscl cluster scene.tif \-\-k 8
+.SH SEE ALSO
+.BR libhscl (3),
+the Python module
+.BR hscl (3)
+(package python3-hscl).
+.SH BUGS
+Report to the repository's issue tracker. The fp16 precision note and the
+domain-gap caveats (drone vs spaceborne sensors) are in the repository's
+TODO.md.

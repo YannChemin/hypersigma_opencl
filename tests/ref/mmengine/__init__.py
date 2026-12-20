@@ -1,0 +1,1 @@
+# Stub package replacing mmengine for the reference tests (see dist.py).

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Unlicense
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hscl"
+version = "0.1.0"
+description = "HyperSIGMA hyperspectral foundation model on OpenCL through libhscl, without PyTorch"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Unlicense"
+authors = [{ name = "Yann Chemin" }]
+dependencies = ["numpy"]
+
+[project.urls]
+Homepage = "https://github.com/YannChemin/hypersigma_opencl"
+
+[tool.setuptools]
+packages = ["hscl"]

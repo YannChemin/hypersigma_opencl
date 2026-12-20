@@ -1,0 +1,6 @@
+# CMake package configuration for libhscl: find_package(hscl) gives the
+# imported target hscl::hscl.
+# SPDX-License-Identifier: Unlicense
+@PACKAGE_INIT@
+include("${CMAKE_CURRENT_LIST_DIR}/hsclTargets.cmake")
+check_required_components(hscl)
