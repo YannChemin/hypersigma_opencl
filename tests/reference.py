@@ -16,8 +16,8 @@ Usage (from the repository root):
 
 The model files it imports live in tests/ref/: CPU-only copies of the
 HyperSIGMA pretraining sources with mmengine stubbed (tests/ref/README.md),
-plus the denoising sources in tests/ref/denoise/ (P0.3) and the C2RD window
-extractor tests/ref/c2rd_extract.py (runs inside a GRASS session).
+plus the denoising sources in tests/ref/denoise/ (P0.3) and the expeSiteAlpha window
+extractor tests/ref/expeSiteAlpha_extract.py (runs inside a GRASS session).
 """
 
 import argparse
@@ -48,11 +48,11 @@ SHA256 = {
         "8b1162aae6811af67d287b9271e74154db5448c5e2fd6df953dae5d7807bbe7e",
 }
 
-# C2RD golden window (TODO.md P0.4): the only fully-valid bright spot found
+# expeSiteAlpha golden window (TODO.md P0.4): the only fully-valid bright spot found
 # by the scatter probe; see doc/denoise_graph.md and the P0.4 note in TODO.md.
-C2RD_MAP = "mosaic_final"
-C2RD_X0, C2RD_Y0, C2RD_WH = 4235, 5098, 64
-C2RD_HYPER_JSON = Path.home() / "grassdata/C2RD_drone/PERMANENT/grid3/mosaic_final/hyper.json"
+expeSiteAlpha_MAP = "mosaic_final"
+expeSiteAlpha_X0, expeSiteAlpha_Y0, expeSiteAlpha_WH = 4235, 5098, 64
+expeSiteAlpha_HYPER_JSON = Path.home() / "grassdata/expeSiteAlpha_drone/PERMANENT/grid3/mosaic_final/hyper.json"
 
 # Pretraining arguments verified from the checkpoints themselves (TODO.md
 # 2.1); the factories below only read these three.
@@ -331,30 +331,30 @@ def _load_denoise(torch):
     return model, DSpatial, run_stages
 
 
-def _c2rd_full_window(refresh: bool) -> Path:
+def _expeSiteAlpha_full_window(refresh: bool) -> Path:
     """Full 64x64x408 window as fp32 NaN-filled npy, outside the repo.
 
-    Extracted through `grass --exec tests/ref/c2rd_extract.py` (r3.what
+    Extracted through `grass --exec tests/ref/expeSiteAlpha_extract.py` (r3.what
     flags=z; the only read path that works with GRASS 8.6 grid3 maps —
     verified bitwise against an independent probe extraction, 18 Dec 2026).
     """
     cache = Path(os.environ.get("HSCL_CACHE", str(Path.home() / ".cache" / "hscl")))
     cache.mkdir(parents=True, exist_ok=True)
-    out = cache / f"c2rd_{C2RD_MAP}_x{C2RD_X0}_y{C2RD_Y0}_{C2RD_WH}x{C2RD_WH}.npy"
+    out = cache / f"expeSiteAlpha_{expeSiteAlpha_MAP}_x{expeSiteAlpha_X0}_y{expeSiteAlpha_Y0}_{expeSiteAlpha_WH}x{expeSiteAlpha_WH}.npy"
     if out.exists() and not refresh:
         return out
     import subprocess
 
-    script = REF / "c2rd_extract.py"
+    script = REF / "expeSiteAlpha_extract.py"
     # grass resolves a relative location against the cwd -> absolute path
     loc = os.environ.get("HSCL_GRASS_LOCATION",
-                         str(Path.home() / "grassdata/C2RD_drone/PERMANENT"))
+                         str(Path.home() / "grassdata/expeSiteAlpha_drone/PERMANENT"))
     cmd = ["grass", loc, "--exec", "python3", str(script),
-           C2RD_MAP, str(C2RD_X0), str(C2RD_Y0), str(C2RD_WH), str(C2RD_WH), str(out)]
+           expeSiteAlpha_MAP, str(expeSiteAlpha_X0), str(expeSiteAlpha_Y0), str(expeSiteAlpha_WH), str(expeSiteAlpha_WH), str(out)]
     print("  extracting:", " ".join(cmd))
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     if r.returncode != 0 or not out.exists():
-        raise RuntimeError(f"c2rd_extract failed ({r.returncode}):\n{r.stdout}\n{r.stderr}")
+        raise RuntimeError(f"expeSiteAlpha_extract failed ({r.returncode}):\n{r.stdout}\n{r.stderr}")
     print(" ", r.stdout.strip().splitlines()[-1])
     return out
 
@@ -386,9 +386,9 @@ def cmd_golden(args) -> int:
             "bypassed (it argsort-shuffles tokens even at mask_ratio=0)",
             "neither pretraining forward adds pos_embed (verified P0.2); "
             "the denoising spec_encoder DOES add its pos_embed (P0.3)",
-            "C2RD values are surface reflectance x 10000 (hyper.json); "
-            "c2rd_win*.npy store reflectance (raw/10000), float32",
-            "denoise_in = tile min-max of c2rd_win191 to [0,1] (the model's "
+            "expeSiteAlpha values are surface reflectance x 10000 (hyper.json); "
+            "expeSiteAlpha_win*.npy store reflectance (raw/10000), float32",
+            "denoise_in = tile min-max of expeSiteAlpha_win191 to [0,1] (the model's "
             "input domain; upstream normalises over the whole cube)",
         ],
         "files": save,
@@ -481,13 +481,13 @@ def cmd_golden(args) -> int:
         "heads": 12, "head_dim": 64, "qkv_width": 2304,
     }
 
-    # ---- C. real C2RD window ----------------------------------------------
+    # ---- C. real expeSiteAlpha window ----------------------------------------------
     win191_path = win100_path = None
     try:
-        full_path = _c2rd_full_window(args.refresh)
+        full_path = _expeSiteAlpha_full_window(args.refresh)
         full = np.load(full_path)  # (64, 64, 408) float32, NaN = NULL
         assert not np.isnan(full).any(), "golden window has NULL voxels — pick another spot"
-        hyper = json.loads(C2RD_HYPER_JSON.read_text())
+        hyper = json.loads(expeSiteAlpha_HYPER_JSON.read_text())
         wl = hyper["bands"]["wavelength"]
         nb = len(wl)
         idx191 = np.round(np.linspace(0, nb - 1, 191)).astype(int)
@@ -495,28 +495,28 @@ def cmd_golden(args) -> int:
         refl = full / 10000.0  # hyper.json: stored values are reflectance x 10000
         win191 = torch.from_numpy(np.ascontiguousarray(refl[..., idx191]))
         win100 = torch.from_numpy(np.ascontiguousarray(refl[..., idx100]))
-        _save_np(save, "c2rd_win191.npy", win191,
-                 source=f"{C2RD_MAP}@PERMANENT x{C2RD_X0} y{C2RD_Y0} 64x64, "
+        _save_np(save, "expeSiteAlpha_win191.npy", win191,
+                 source=f"{expeSiteAlpha_MAP}@PERMANENT x{expeSiteAlpha_X0} y{expeSiteAlpha_Y0} 64x64, "
                         f"evenly spaced 191 of {nb} bands, reflectance (raw/10000)")
-        _save_np(save, "c2rd_win100.npy", win100,
-                 source=f"{C2RD_MAP}@PERMANENT x{C2RD_X0} y{C2RD_Y0} 64x64, "
+        _save_np(save, "expeSiteAlpha_win100.npy", win100,
+                 source=f"{expeSiteAlpha_MAP}@PERMANENT x{expeSiteAlpha_X0} y{expeSiteAlpha_Y0} 64x64, "
                         f"evenly spaced 100 of {nb} bands, reflectance (raw/10000)")
-        manifest["c2rd"] = {
-            "map": f"{C2RD_MAP}@PERMANENT", "location": "C2RD_drone",
-            "x0": C2RD_X0, "y0": C2RD_Y0, "w": C2RD_WH, "h": C2RD_WH,
+        manifest["expeSiteAlpha"] = {
+            "map": f"{expeSiteAlpha_MAP}@PERMANENT", "location": "expeSiteAlpha_drone",
+            "x0": expeSiteAlpha_X0, "y0": expeSiteAlpha_Y0, "w": expeSiteAlpha_WH, "h": expeSiteAlpha_WH,
             "bands_total": nb,
             "wavelength_nm": [wl[i] for i in idx100],
             "wavelength_nm_191": [wl[i] for i in idx191],
             "band_indices_100": idx100.tolist(),
             "band_indices_191": idx191.tolist(),
             "sensor": hyper.get("sensor"),
-            "read_path": "grass --exec tests/ref/c2rd_extract.py (r3.what flags=z)",
+            "read_path": "grass --exec tests/ref/expeSiteAlpha_extract.py (r3.what flags=z)",
             "full_window_cache": str(full_path),
             "scaling": "reflectance = stored/10000 (hyper.json)",
         }
         win191_path = win191
 
-        # ---- C2. C2RD encoder goldens at the P0.5 default (18 Dec 2026):
+        # ---- C2. expeSiteAlpha encoder goldens at the P0.5 default (18 Dec 2026):
         # reflectance scaling, 400-1390 nm window resampled to the 100
         # encoder channels (doc/input_domain.md decision). Same inference
         # path as section A: patch_embed -> blocks -> norm, no masking.
@@ -526,40 +526,40 @@ def cmd_golden(args) -> int:
         assert len(idx400) == 100, len(idx400)
         win400 = torch.from_numpy(np.ascontiguousarray(refl[..., idx400]))
         x_in = win400.permute(2, 0, 1)[None]  # [1, 100, 64, 64]
-        _save_np(save, "c2rd400_input.npy", x_in,
-                 source=f"{C2RD_MAP} window, 400-1390 nm -> 100 bands, "
+        _save_np(save, "expeSiteAlpha400_input.npy", x_in,
+                 source=f"{expeSiteAlpha_MAP} window, 400-1390 nm -> 100 bands, "
                         "reflectance (raw/10000); P0.5 default --scale")
         with torch.no_grad():
             x, (Hp, Wp) = spat_model.patch_embed(x_in)
-            _save_np(save, "c2rd400_spat_patch.npy", x,
+            _save_np(save, "expeSiteAlpha400_spat_patch.npy", x,
                      source="spatial patch_embed output", grid=[Hp, Wp])
             for i, blk in enumerate(spat_model.blocks):
                 x = blk(x, Hp, Wp)
-                _save_np(save, f"c2rd400_spat_block{i:02d}.npy", x,
-                         source=f"spatial block {i} output on C2RD 400-1390 window")
-            _save_np(save, "c2rd400_spat_tokens.npy", spat_model.norm(x),
-                     source="spatial norm output (encoder features), C2RD window")
+                _save_np(save, f"expeSiteAlpha400_spat_block{i:02d}.npy", x,
+                         source=f"spatial block {i} output on expeSiteAlpha 400-1390 window")
+            _save_np(save, "expeSiteAlpha400_spat_tokens.npy", spat_model.norm(x),
+                     source="spatial norm output (encoder features), expeSiteAlpha window")
             s = spec_model.patch_embed(x_in)
-            _save_np(save, "c2rd400_spec_flat.npy", s,
+            _save_np(save, "expeSiteAlpha400_spec_flat.npy", s,
                      source="spectral patch_embed output (flatten+transpose)")
             s = spec_model.spec_embed(s).transpose(1, 2)
             s = spec_model.spat_map(s)
-            _save_np(save, "c2rd400_spec_map.npy", s,
+            _save_np(save, "expeSiteAlpha400_spec_map.npy", s,
                      source="spectral spat_map output (pre-block tokens)")
             for i, blk in enumerate(spec_model.blocks):
                 s = blk(s, IMAGE_SIZE, IMAGE_SIZE)
-                _save_np(save, f"c2rd400_spec_block{i:02d}.npy", s,
-                         source=f"spectral block {i} output on C2RD 400-1390 window")
-            _save_np(save, "c2rd400_spec_tokens.npy", spec_model.norm(s),
-                     source="spectral norm output (encoder features), C2RD window")
-        manifest["c2rd_400_1390"] = {
+                _save_np(save, f"expeSiteAlpha400_spec_block{i:02d}.npy", s,
+                         source=f"spectral block {i} output on expeSiteAlpha 400-1390 window")
+            _save_np(save, "expeSiteAlpha400_spec_tokens.npy", spec_model.norm(s),
+                     source="spectral norm output (encoder features), expeSiteAlpha window")
+        manifest["expeSiteAlpha_400_1390"] = {
             "band_indices_100": idx400.tolist(),
             "wavelength_nm": [wl[i] for i in idx400],
             "scaling": "reflectance = stored/10000; P0.5 default --scale "
                        "(doc/input_domain.md, decided 18 Dec 2026)",
         }
     except Exception as e:  # GRASS missing/broken: keep A+B, say so loudly
-        print(f"WARNING: C2RD window skipped ({e}); "
+        print(f"WARNING: expeSiteAlpha window skipped ({e}); "
               "denoise goldens not written", file=sys.stderr)
 
     # ---- D. full denoising forward (gaussian) ------------------------------
@@ -570,7 +570,7 @@ def cmd_golden(args) -> int:
         xn = (v - vmin) / (vmax - vmin)
         x_den = torch.from_numpy(np.ascontiguousarray(xn.transpose(2, 0, 1)))[None]
         _save_np(save, "denoise_in.npy", x_den,
-                 source=f"c2rd_win191 tile min-max ({vmin:.6f}..{vmax:.6f}) to [0,1]")
+                 source=f"expeSiteAlpha_win191 tile min-max ({vmin:.6f}..{vmax:.6f}) to [0,1]")
         with torch.no_grad():
             x0, img, sf, saf, w, ss, out = run_stages(den, x_den)
             # cross-check against the framework's own forward (P0.3 verified
@@ -597,7 +597,7 @@ def main() -> int:
     sub.add_parser("inspect", help="P0.2: dump keys/shapes of both base checkpoints to doc/checkpoints.md")
     g = sub.add_parser("golden", help="P0.4: write tests/golden/*.npy + manifest.json")
     g.add_argument("--refresh", action="store_true",
-                   help="re-extract the C2RD window even if cached")
+                   help="re-extract the expeSiteAlpha window even if cached")
     args = p.parse_args()
     if args.cmd == "inspect":
         return cmd_inspect(args)

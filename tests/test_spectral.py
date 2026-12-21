@@ -3,7 +3,7 @@
 
   - --emit-window: the golden P0.5 selection rule (inclusive window,
     evenly spaced indices, np.round half-to-even) on synthetic grids
-    and on the real C2RD wavelength table (when the location exists);
+    and on the real expeSiteAlpha wavelength table (when the location exists);
   - --emit-hyperion: the embedded calibrated-B8..B126 grid anchors;
   - --emit-resample: the Gaussian overlap-integral matrix (and the
     delta-source fallback) against an analytic numpy reference.
@@ -23,8 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 BUILD = os.environ.get("HSCL_BUILD", os.path.join(ROOT, "build"))
 BIN = os.path.join(BUILD, "test_spectral")
-C2RD_LOC = os.path.expanduser("~/grassdata/C2RD_drone/PERMANENT")
-C2RD_HYPER = os.path.join(C2RD_LOC, "grid3", "mosaic_final", "hyper.json")
+expeSiteAlpha_LOC = os.path.expanduser("~/grassdata/expeSiteAlpha_drone/PERMANENT")
+expeSiteAlpha_HYPER = os.path.join(expeSiteAlpha_LOC, "grid3", "mosaic_final", "hyper.json")
 
 fails = []
 
@@ -71,28 +71,28 @@ def test_window(tmp):
               f"window indices {first}-{last}/{nout}")
         check(len(np.unique(idx)) == nout, "window distinct")
 
-    # The real C2RD table, when the location is there: must reproduce
+    # The real expeSiteAlpha table, when the location is there: must reproduce
     # the manifest's golden indices exactly.
-    if os.path.exists(C2RD_HYPER):
-        wl = np.array(json.load(open(C2RD_HYPER))["bands"]["wavelength"])
+    if os.path.exists(expeSiteAlpha_HYPER):
+        wl = np.array(json.load(open(expeSiteAlpha_HYPER))["bands"]["wavelength"])
         man = json.load(open(os.path.join(HERE, "golden", "manifest.json")))
         p = os.path.join(tmp, "wl.txt")
         wl_file(p, wl)
         out, _ = run(["--emit-window", p, "400", "1390", "100"])
         idx = [int(x) for x in out[1:]]
-        check(idx == man["c2rd_400_1390"]["band_indices_100"],
-              "c2rd400 manifest indices")
+        check(idx == man["expeSiteAlpha_400_1390"]["band_indices_100"],
+              "expeSiteAlpha400 manifest indices")
         # select:100 over the full range == win100 golden indices.
         out, _ = run(["--emit-window", p, repr(float(wl[0])),
                       repr(float(wl[-1])), "100"])
         idx = [int(x) for x in out[1:]]
-        check(idx == man["c2rd"]["band_indices_100"],
-              "c2rd win100 manifest indices")
+        check(idx == man["expeSiteAlpha"]["band_indices_100"],
+              "expeSiteAlpha win100 manifest indices")
         out, _ = run(["--emit-window", p, repr(float(wl[0])),
                       repr(float(wl[-1])), "191"])
         idx = [int(x) for x in out[1:]]
-        check(idx == man["c2rd"]["band_indices_191"],
-              "c2rd win191 manifest indices")
+        check(idx == man["expeSiteAlpha"]["band_indices_191"],
+              "expeSiteAlpha win191 manifest indices")
 
     # Failure modes.
     p = os.path.join(tmp, "wl.txt")

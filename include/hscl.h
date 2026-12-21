@@ -284,7 +284,7 @@ typedef struct hscl_cube {
     int proj, zone;
 
     /* Human-readable origin, e.g. "gtiff:/path/x.tif" or
-     * "grass:mosaic_final@PERMANENT (C2RD_drone)". */
+     * "grass:mosaic_final@PERMANENT (expeSiteAlpha_drone)". */
     char source[256];
 } hscl_cube_t;
 
@@ -351,7 +351,7 @@ HSCL_EXPORT const char *hscl_cube_source(const hscl_cube_t *cube);
 /* Scaling modes. */
 enum {
     HSCL_SCALE_NONE = 0,    /* leave the data as read */
-    HSCL_SCALE_REFLECTANCE, /* stored / 10000 (C2RD hyper.json) */
+    HSCL_SCALE_REFLECTANCE, /* stored / 10000 (expeSiteAlpha hyper.json) */
     HSCL_SCALE_MINMAX       /* (v - vmin) / (vmax - vmin) over all
                                valid voxels; the bounds are kept so
                                the mapping can be undone */

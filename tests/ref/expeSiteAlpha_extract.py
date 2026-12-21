@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# MODULE: tests/ref/c2rd_extract.py
+# MODULE: tests/ref/expeSiteAlpha_extract.py
 # AUTHOR(S): Yann Chemin
 # PURPOSE: Extract one pixel window (all bands) of a GRASS raster3d cube to a
 #          .npy file, for the hscl golden dumps (TODO.md P0.4/P0.5). Runs
 #          INSIDE a GRASS session:
-#              grass <location>/<mapset> --exec python3 c2rd_extract.py \
+#              grass <location>/<mapset> --exec python3 expeSiteAlpha_extract.py \
 #                  <map> <x0> <y0> <w> <h> <out.npy>
 #          Read path: r3.what flags=z — the only one verified to work with
 #          GRASS 8.6 grid3/<map>/{cellhd,cell} maps (the standalone

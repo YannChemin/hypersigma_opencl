@@ -4,7 +4,7 @@ golden dumps (TODO.md Section 6).
 
 Two input chains, both dumped by PyTorch in tests/reference.py:
   rand_input.npy    -> spec_map / spec_block00..11 / spec_tokens
-  c2rd400_input.npy -> c2rd400_spec_*   (the real C2RD window)
+  expeSiteAlpha400_input.npy -> expeSiteAlpha400_spec_*   (the real expeSiteAlpha window)
 
 The front end is verified structurally first: the spec_flat golden
 (patch_embed output, flatten+transpose) must be the bit-exact
@@ -159,10 +159,10 @@ def main():
         print(f"SKIP: checkpoint {CKPT} missing", file=sys.stderr)
         return 0
     chains = [("rand_input.npy", "spec_")]
-    if os.path.exists(os.path.join(GOLDEN, "c2rd400_input.npy")):
-        chains.append(("c2rd400_input.npy", "c2rd400_spec_"))
+    if os.path.exists(os.path.join(GOLDEN, "expeSiteAlpha400_input.npy")):
+        chains.append(("expeSiteAlpha400_input.npy", "expeSiteAlpha400_spec_"))
     else:
-        print("note: c2rd400 goldens missing, random-tile chain only")
+        print("note: expeSiteAlpha400 goldens missing, random-tile chain only")
 
     with tempfile.TemporaryDirectory(prefix="hscl_spec_") as tmp:
         for input_npy, gprefix in chains:

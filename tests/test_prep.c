@@ -548,7 +548,7 @@ static void test_assemble_roundtrip(void)
  * --pipeline mode: GRASS read -> bands -> scale, raw float32 out.
  * Integration test against the P0.4 goldens (tests/test_reader.py):
  *   select:191 + reflectance+minmax == denoise_in.npy
- *   window:400-1390 + reflectance   == c2rd400_input.npy
+ *   window:400-1390 + reflectance   == expeSiteAlpha400_input.npy
  ****************************************************************************/
 
 static int emit_pipeline(int argc, char **argv)

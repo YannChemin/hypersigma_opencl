@@ -2,7 +2,7 @@
 """P8 driver for src/denoise.c: the C denoising graph against the P0.4
 golden dumps (TODO.md P8).
 
-Input: denoise_in.npy -- the C2RD window min-maxed to [0, 1], the
+Input: denoise_in.npy -- the expeSiteAlpha window min-maxed to [0, 1], the
 model's input domain. The binary writes the graph output plus five
 stage dumps (img / sf / saf / w / ss).
 

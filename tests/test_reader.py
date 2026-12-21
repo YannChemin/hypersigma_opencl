@@ -6,10 +6,10 @@
     nodata masks, wavelengths, georeferencing);
   - error cases: missing file, window outside the raster, missing GRASS
     map, window outside a GRASS map;
-  - when the C2RD location and the golden caches exist: the GRASS
+  - when the expeSiteAlpha location and the golden caches exist: the GRASS
     raster3d window read is compared bit-for-bit with the P0.4 golden
     window, and the read->bands->scale pipeline is compared with the
-    c2rd400 / win100 / win191 / denoise_in goldens (bit-exact).
+    expeSiteAlpha400 / win100 / win191 / denoise_in goldens (bit-exact).
 
 Run:  tests/.venv/bin/python tests/test_reader.py   (build/ must exist)
 """
@@ -27,12 +27,12 @@ BUILD = os.environ.get("HSCL_BUILD", os.path.join(ROOT, "build"))
 BIN = os.path.join(BUILD, "test_reader")
 PREP = os.path.join(BUILD, "test_prep")
 GOLDEN = os.path.join(HERE, "golden")
-C2RD_LOC = os.path.expanduser("~/grassdata/C2RD_drone")
-C2RD_MAP = "mosaic_final"
-C2RD_X0, C2RD_Y0, C2RD_WH = 4235, 5098, 64
+expeSiteAlpha_LOC = os.path.expanduser("~/grassdata/expeSiteAlpha_drone")
+expeSiteAlpha_MAP = "mosaic_final"
+expeSiteAlpha_X0, expeSiteAlpha_Y0, expeSiteAlpha_WH = 4235, 5098, 64
 CACHE = os.environ.get("HSCL_CACHE", os.path.expanduser("~/.cache/hscl"))
 WINDOW_NPY = os.path.join(
-    CACHE, f"c2rd_{C2RD_MAP}_x{C2RD_X0}_y{C2RD_Y0}_{C2RD_WH}x{C2RD_WH}.npy")
+    CACHE, f"expeSiteAlpha_{expeSiteAlpha_MAP}_x{expeSiteAlpha_X0}_y{expeSiteAlpha_Y0}_{expeSiteAlpha_WH}x{expeSiteAlpha_WH}.npy")
 
 fails = []
 
@@ -210,16 +210,16 @@ def test_grass(tmp):
     if not grass_available():
         print("SKIP: GRASS raster3d backend not compiled in")
         return
-    if not os.path.isdir(C2RD_LOC):
-        print(f"SKIP: {C2RD_LOC} not found")
+    if not os.path.isdir(expeSiteAlpha_LOC):
+        print(f"SKIP: {expeSiteAlpha_LOC} not found")
         return
 
     # Missing map -> HSCL_E_NOTFOUND.
-    d = run_dump(["--grass", "no_such_map@PERMANENT", C2RD_LOC,
+    d = run_dump(["--grass", "no_such_map@PERMANENT", expeSiteAlpha_LOC,
                   "0", "0", "8", "8"])
     check(d["code"] == -4, f"missing map: code {d['code']}")
     # Window beyond the raster -> HSCL_E_RANGE.
-    d = run_dump(["--grass", C2RD_MAP, C2RD_LOC, "8460", "7270", "64", "64"])
+    d = run_dump(["--grass", expeSiteAlpha_MAP, expeSiteAlpha_LOC, "8460", "7270", "64", "64"])
     check(d["code"] == -6, f"map window outside: code {d['code']}")
 
     # The golden 64x64x408 window, bit-for-bit.
@@ -227,18 +227,18 @@ def test_grass(tmp):
         print(f"SKIP: golden window cache {WINDOW_NPY} missing")
         return
     golden = np.load(WINDOW_NPY)
-    check(golden.shape == (C2RD_WH, C2RD_WH, 408), "golden window shape")
-    d = run_dump(["--grass", C2RD_MAP, C2RD_LOC,
-                  str(C2RD_X0), str(C2RD_Y0), str(C2RD_WH), str(C2RD_WH)])
+    check(golden.shape == (expeSiteAlpha_WH, expeSiteAlpha_WH, 408), "golden window shape")
+    d = run_dump(["--grass", expeSiteAlpha_MAP, expeSiteAlpha_LOC,
+                  str(expeSiteAlpha_X0), str(expeSiteAlpha_Y0), str(expeSiteAlpha_WH), str(expeSiteAlpha_WH)])
     check(d["code"] == 0, f"grass read: {d.get('err')}")
-    check(d["dims"] == (C2RD_WH, C2RD_WH, 408), "grass dims")
+    check(d["dims"] == (expeSiteAlpha_WH, expeSiteAlpha_WH, 408), "grass dims")
     cmp_cube(d, golden, "grass window")
     check(d["georef"] == 1, "grass georef")
     check(d["ew_res"] > 0 and d["ns_res"] > 0, "grass resolutions")
 
     # hyper.json metadata (inside the mapset directory).
     hyper = json.load(open(os.path.join(
-        C2RD_LOC, "PERMANENT", "grid3", C2RD_MAP, "hyper.json")))
+        expeSiteAlpha_LOC, "PERMANENT", "grid3", expeSiteAlpha_MAP, "hyper.json")))
     wl = np.array(hyper["bands"]["wavelength"], dtype=np.float32)
     fw = np.array(hyper["bands"]["fwhm"], dtype=np.float32)
     check(d["wavelength_nm"] is not None and
@@ -256,15 +256,15 @@ def test_grass(tmp):
     def pipeline(bandspec, scale, expect_npy, transpose=True):
         out = os.path.join(tmp, "pipe.bin")
         r = subprocess.run(
-            [PREP, "--pipeline", f"{C2RD_MAP}@PERMANENT", C2RD_LOC,
-             str(C2RD_X0), str(C2RD_Y0), str(C2RD_WH), str(C2RD_WH),
+            [PREP, "--pipeline", f"{expeSiteAlpha_MAP}@PERMANENT", expeSiteAlpha_LOC,
+             str(expeSiteAlpha_X0), str(expeSiteAlpha_Y0), str(expeSiteAlpha_WH), str(expeSiteAlpha_WH),
              bandspec, scale, out],
             capture_output=True, text=True)
         check(r.returncode == 0, f"pipeline {bandspec} {scale}: "
               f"{r.stderr.strip()}")
         if r.returncode != 0 or not os.path.exists(out):
             return None
-        w = h = C2RD_WH
+        w = h = expeSiteAlpha_WH
         b = int([ln for ln in r.stdout.splitlines()
                  if ln.startswith("dims ")][0].split()[3])
         arr = np.fromfile(out, dtype="<f4").reshape(h, w, b)
@@ -298,15 +298,15 @@ def test_grass(tmp):
               "denoise vmin == manifest")
         check(res[1] == man["denoise"]["input_max"],
               "denoise vmax == manifest")
-    # c2rd400_input: window:400-1390 + reflectance (NCHW golden).
+    # expeSiteAlpha400_input: window:400-1390 + reflectance (NCHW golden).
     pipeline("window:400-1390", "reflectance",
-             os.path.join(GOLDEN, "c2rd400_input.npy"))
-    # c2rd_win191 / win100: full-range selection + reflectance
+             os.path.join(GOLDEN, "expeSiteAlpha400_input.npy"))
+    # expeSiteAlpha_win191 / win100: full-range selection + reflectance
     # (already [y][x][z] goldens).
     pipeline("select:191", "reflectance",
-             os.path.join(GOLDEN, "c2rd_win191.npy"), transpose=False)
+             os.path.join(GOLDEN, "expeSiteAlpha_win191.npy"), transpose=False)
     pipeline("select:100", "reflectance",
-             os.path.join(GOLDEN, "c2rd_win100.npy"), transpose=False)
+             os.path.join(GOLDEN, "expeSiteAlpha_win100.npy"), transpose=False)
 
 
 def main():

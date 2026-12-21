@@ -289,9 +289,9 @@ def test_model_info(spat, spec, dn):
 
 
 def test_features_golden(spat, spec):
-    inp = os.path.join(GOLDEN, "c2rd400_input.npy")
+    inp = os.path.join(GOLDEN, "expeSiteAlpha400_input.npy")
     if not os.path.exists(inp):
-        pytest.skip("golden c2rd400_input.npy missing")
+        pytest.skip("golden expeSiteAlpha400_input.npy missing")
     nchw = np.load(inp)  # [1, 100, 64, 64]
     cube = hscl.Cube.from_array(nchw[0], layout="chw")
     prep = cube.prepare(scale="none")
@@ -307,11 +307,11 @@ def test_features_golden(spat, spec):
         assert sp.shape == (1, 100, 768)
         assert fu.shape == (1, 1536)
         assert tv is not None and tv[0] == 1
-        exp = np.load(os.path.join(GOLDEN, "c2rd400_spat_tokens.npy"))
+        exp = np.load(os.path.join(GOLDEN, "expeSiteAlpha400_spat_tokens.npy"))
         rl = rel_l2(st, exp)
         assert rl <= 5e-4, f"spat tokens rel L2 {rl:.3e}"
         assert min_cos_rows(st.reshape(-1, 768), exp.reshape(-1, 768)) >= 0.9999
-        exp = np.load(os.path.join(GOLDEN, "c2rd400_spec_tokens.npy"))
+        exp = np.load(os.path.join(GOLDEN, "expeSiteAlpha400_spec_tokens.npy"))
         rl = rel_l2(sp, exp)
         assert rl <= 5e-4, f"spec tokens rel L2 {rl:.3e}"
         assert min_cos_rows(sp.reshape(-1, 768), exp.reshape(-1, 768)) >= 0.9999
@@ -322,9 +322,9 @@ def test_features_golden(spat, spec):
 
 
 def test_features_pca_and_json(spat, spec, tmp_path):
-    inp = os.path.join(GOLDEN, "c2rd400_input.npy")
+    inp = os.path.join(GOLDEN, "expeSiteAlpha400_input.npy")
     if not os.path.exists(inp):
-        pytest.skip("golden c2rd400_input.npy missing")
+        pytest.skip("golden expeSiteAlpha400_input.npy missing")
     # PCA needs at least 2 tiles: tile the golden input sideways.
     chw = np.load(inp)[0]  # [100, 64, 64]
     two = np.concatenate([chw, chw], axis=2)  # [100, 64, 128]

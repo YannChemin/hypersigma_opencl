@@ -98,7 +98,7 @@ or path into geovision.
 | Denoising weights | `Denoising_models/hypersigma_{gaussian,complex}_noise_model.pth` on HF | 2.27 GB each, not fetched yet |
 | Shape reader | `/tmp/claude-1000/s/333340903807/scratchpad/pthshapes.py` | reads names/shapes from a torch zip without torch; copy into `tools/` (it is in a scratch folder that may be cleared) |
 | GEMM / attention kernels to reuse | `~/dev/i.sam3.opencl` (`gemm_big`, layernorm, progress.c), `~/dev/yolo_opencl` (`cmake/embed_kernels.cmake`, `json.c`) | the Iris Xe tuning notes in `~/.claude/CLAUDE.md` apply |
-| Test cube | `~/grassdata/C2RD_drone`, `mosaic_final@PERMANENT` (8471 x 7284 x 408, 0.03 m) | read with tile-aligned columns (4.3) |
+| Test cube | `~/grassdata/expeSiteAlpha_drone`, `mosaic_final@PERMANENT` (8471 x 7284 x 408, 0.03 m) | read with tile-aligned columns (4.3) |
 
 Weights files are torch zip archives (`archive/data.pkl` + one stored,
 uncompressed entry per storage). Each checkpoint holds `model`,
@@ -257,7 +257,7 @@ GFLOP, spectral about 17 GFLOP. With tiles batched so that GEMM M = 4 096+,
 the `gemm_big` kernel should run near its 900+ GFLOP/s on mains power, so
 about 30 tiles/s for both encoders.
 
-Scale consequence for the C2RD cube (0.03 m): at native resolution it is
+Scale consequence for the expeSiteAlpha cube (0.03 m): at native resolution it is
 about 15 000 tiles (8471 x 7284 / 64^2), roughly 10 minutes for both
 encoders. But a 64-pixel tile is then 1.9 m wide, against 1.9 km for a
 Hyperion tile: the default for drone data is to block-average to a coarser
@@ -310,7 +310,7 @@ Apply all of these, as in the user's other OpenCL projects:
   user first runs `hscl` after installing it (`hscl fetch` runs it on
   purpose; `hscl info` reports what is missing), `hscl` never
   touches the network. Input data comes from `$HOME/RSDATA` (imagery) and
-  `$HOME/GISDATA` (labels, vectors); P0.5 uses the C2RD cube already on
+  `$HOME/GISDATA` (labels, vectors); P0.5 uses the expeSiteAlpha cube already on
   disk, no Hyperion scene is fetched (decision 18 December 2026).
 - **Git:** do not commit or push; the user commits.
 
@@ -372,7 +372,7 @@ PyTorch is allowed in `tests/` only, never at run time.
    (download it at this step, 2 x 2.27 GB, after asking the user): ops,
    shapes, keys, unused keys. Write `doc/denoise_graph.md`.
 4. Golden dumps (`tests/golden/*.npy`, fixed seeds, fp32) on: a random
-   tile; a real 64 x 64 x 100 window of the C2RD cube; every block output
+   tile; a real 64 x 64 x 100 window of the expeSiteAlpha cube; every block output
    of both encoders; one `SampleAttention` block with random
    `sampling_offsets`; the full denoising forward on one 191-band tile.
    *Done 18 Dec 2026*: `tests/reference.py golden` writes 74 files +
@@ -381,17 +381,17 @@ PyTorch is allowed in `tests/` only, never at run time.
    (both encoders, verified P0.2); `sa_grids.npy` is the real
    `sampling_locations` `[2=(k,v), B*H=12, N=1024, P=8, 2]` captured from
    `F.grid_sample` (block 0 of `spat_encoder`, 32x32 ref grid); denoise
-   goldens run the P0.3 stage-wise replay on the C2RD window min-maxed to
+   goldens run the P0.3 stage-wise replay on the expeSiteAlpha window min-maxed to
    [0,1] and are asserted equal to `SSFusionFramework.forward()` (the
    range 0.395..0.621 in `doc/denoise_graph.md` is on the tracer's random
-   input, not on C2RD — the C2RD output spans -0.015..0.917, PSNR(in,out)
+   input, not on expeSiteAlpha — the expeSiteAlpha output spans -0.015..0.917, PSNR(in,out)
    25.1 dB, fusion weights w saturate: 108/191 at 0, 24/191 at 1).
-   C2RD encoder goldens added 18 Dec 2026 after P0.5 picked the scale:
-   `c2rd400_*` (30 files) run both encoders on the golden window's
+   expeSiteAlpha encoder goldens added 18 Dec 2026 after P0.5 picked the scale:
+   `expeSiteAlpha400_*` (30 files) run both encoders on the golden window's
    400-1390 nm window at reflectance scaling (the `--scale`/`--bands`
    defaults), same no-masking path; total now 74 files, all deterministic.
-   *C2RD read path (verified 18 Dec 2026)*: the cube is only reachable
-   through a GRASS 8.6 session — `grass C2RD_drone/PERMANENT --exec
+   *expeSiteAlpha read path (verified 18 Dec 2026)*: the cube is only reachable
+   through a GRASS 8.6 session — `grass expeSiteAlpha_drone/PERMANENT --exec
    python3` + `r3.what flags=z input=mosaic_final coordinates=e,n,...`
    (0.7 s for a 64 x 64 x 408 window, rows y-then-x, `east|north|b0..b407`,
    NULL = `*`). The standalone `libras3d` 0.1.3 (/usr/lib) does NOT open
@@ -402,14 +402,14 @@ PyTorch is allowed in `tests/` only, never at run time.
    Golden tile: x0=4235, y0=5098 (fully valid, values 154-5031); the NW
    corner is NULL — the mosaic has an irregular footprint.
 5. Input-domain study (decides the default `--scale` and band window): on
-   C2RD windows only, compute the
+   expeSiteAlpha windows only, compute the
    MAE reconstruction loss (75 % masking, `norm_pix_loss`, fixed mask
    seeds) for scalings {reflectance, reflectance x 10 000 / 4000,
    radiance-like} and for windows {400-1390, 900-1890, 1400-2390 nm}.
    Lower loss = closer to the pretraining domain. Record the table in
    `doc/input_domain.md`. Decision (18 December 2026): no Hyperion L1
    scene will be fetched (USGS EarthExplorer declined); the study runs on
-   the C2RD cube already on disk (`~/grassdata/C2RD_drone`,
+   the expeSiteAlpha cube already on disk (`~/grassdata/expeSiteAlpha_drone`,
    `mosaic_final@PERMANENT`).
    *Done 18 Dec 2026*: `tests/input_domain.py` -> `doc/input_domain.md`
    (8 tiles from a 128 px validity probe + farthest-point sampling,
@@ -578,7 +578,7 @@ PyTorch is allowed in `tests/` only, never at run time.
   `Rast3d_xdrTile2tile`'s `type` arg drives DCELL->FCELL conversion and
   pads clipped regions with NULLs. One GRASS location bootstrap per process
   (`G__gisinit` is a no-op after the first call — documented limitation).
-  Bit-identical to the P0.4 golden 64x64x408 C2RD window (369 tiles, ~1 s).
+  Bit-identical to the P0.4 golden 64x64x408 expeSiteAlpha window (369 tiles, ~1 s).
   `HSCL_WITH_GRASS` (default ON) auto-detects `/usr/local/grass86`, else
   warns and disables; test RUNPATH = `${HSCL_GRASS_PREFIX}/lib`.
 - Band resampling to a target grid with Gaussian spectral response
@@ -598,12 +598,12 @@ PyTorch is allowed in `tests/` only, never at run time.
   accumulated in double then stored float32 so distant target/source pairs
   cannot underflow a whole row; delta-source fallback when FWHM is NULL);
   strict coverage — every target centre must lie in `[src0, srcn]` or fail
-  `HSCL_E_RANGE` (hydice's 2473.16 nm > C2RD's 2449.67 nm, so `hydice` fails
-  on C2RD by design). `window:<a>-<b>` selects the inclusive native band
+  `HSCL_E_RANGE` (hydice's 2473.16 nm > expeSiteAlpha's 2449.67 nm, so `hydice` fails
+  on expeSiteAlpha by design). `window:<a>-<b>` selects the inclusive native band
   range then even-spaces to the output count with numpy-exact rounding
   (`step=(sel_last-sel0)/(n-1)`, `rint` half-to-even, last index exact);
   `select:<n>` even-spaces over the full range (reproduces the idx100/idx191
-  goldens, needed by P8's C2RD->191 denoise path). Reflectance commutes with
+  goldens, needed by P8's expeSiteAlpha->191 denoise path). Reflectance commutes with
   selection (element-wise), so golden reproduction is bit-exact.
 - `--gsd <m>`: block-mean downsampling before tiling (drone data).
   *Done 19 Dec 2026*: `hscl_prep_gsd` — factor `lround(target/native_ew_res)`,
@@ -644,9 +644,9 @@ PyTorch is allowed in `tests/` only, never at run time.
   driven by `tests/test_reader.py`: ENVI/GTiff round-trips, error cases
   (missing file -1, missing GRASS map -4, window out of range -6), the GRASS
   golden bit-compare, and the read->bands->scale pipeline against the
-  `c2rd400_input` / `c2rd_win191` / `c2rd_win100` / `denoise_in` goldens
+  `expeSiteAlpha400_input` / `expeSiteAlpha_win191` / `expeSiteAlpha_win100` / `denoise_in` goldens
   (bit-exact; `denoise_in` = select:191 -> reflectance -> whole-window
-  min-max). Skipped when the C2RD location or a golden is absent. All pass.
+  min-max). Skipped when the expeSiteAlpha location or a golden is absent. All pass.
 
 ### P4: Spatial encoder
 
@@ -678,7 +678,7 @@ segfaulted under fp16 until `read_f32` landed.
 Test harness: `tests/test_spat.c` (runs the encoder on a raw NCHW
 input, dumps all 14 stages as raw float32), driven by
 `tests/test_spat.py` on both golden chains (`rand_input` and the real
-`c2rd400_input`): fp32 per-stage rel L2 <= 2.4e-6 (tolerance 1e-4),
+`expeSiteAlpha400_input`): fp32 per-stage rel L2 <= 2.4e-6 (tolerance 1e-4),
 tokens rel L2 2.2e-6 (tolerance 5e-4) with min per-token cosine
 1.000000 (tolerance 0.9999); fp16 min token cosine 0.999999 (tolerance
 0.999 — Section 6 constrains only the final tokens under fp16); a
@@ -811,7 +811,7 @@ blend; undo the min-max; optional inverse band resampling to the native
 grid (`--to-native`, Gaussian interpolation; flagged as approximate in the
 output metadata). Validate on the WDC test cases from
 `HyperSIGMA_Datasets` only if the user wants that dataset downloaded;
-otherwise on synthetic noise added to a C2RD window resampled to HYDICE
+otherwise on synthetic noise added to a expeSiteAlpha window resampled to HYDICE
 bands (PSNR / SAM against the clean input).
 
   *Done 20 Dec 2026*: `src/denoise.c/h` (internal; the public API
@@ -836,7 +836,7 @@ bands (PSNR / SAM against the clean input).
   family the nb1 = 1 contract ignores. Validation, synthetic noise
   only (no WDC download): the graph is contractive - its output sits at
   the model's reconstruction floor (~25 dB PSNR, ~8.6 deg SAM on the
-  C2RD window) whatever the noise level, beating the noisy input only
+  expeSiteAlpha window) whatever the noise level, beating the noisy input only
   when the noise dominates (sigma 0.1: 24.96 vs 20.28 dB); golden
   stages out rel L2 9.4e-7 fp32 auto (w exact), 8.7e-7 cpu, 3.1e-4
   fp16; pipeline checks: exact NaN re-mask, bitwise-deterministic
@@ -1043,7 +1043,7 @@ against staged packages; the root-requiring install test is handed over)*:
   `grass-dev` (8.4, `-DHSCL_GRASS_PREFIX=/usr/lib/grass84` from rules).
   Verified first that a reader linked against 8.4 opens the 8.6-era
   grid3d maps identically to the 8.6-linked build (`plumergat2lib_hyp4u1`
-  with its `hyper.json`, `C2RD_drone/mosaic_final`: same dims, georef,
+  with its `hyper.json`, `expeSiteAlpha_drone/mosaic_final`: same dims, georef,
   wavelengths) - the risk-9 failure was specific to the standalone
   `libras3d`.
 - dpkg-shlibdeps cannot parse the GRASS SONAMEs (`libgrass_g3d.8.4.so`:
@@ -1089,10 +1089,10 @@ user. Nothing in this repository depends on geovision.
   run as a background job with MetaMonitor progress), `hyper_probe`
   (fit against `cls_final` and report agreement per class),
   `hyper_denoise`.
-- Comparison report on C2RD: HyperSIGMA clusters / probe vs `cls_final`,
+- Comparison report on expeSiteAlpha: HyperSIGMA clusters / probe vs `cls_final`,
   with timings and the `upower` state.
 
-*P12 - Done 20 Dec 2026 (geovision side; report in `doc/c2rd_comparison.md`)*:
+*P12 - Done 20 Dec 2026 (geovision side; report in `doc/expeSiteAlpha_comparison.md`)*:
 
 - `~/dev/MCP_geovision/src/geovision/hypersigma.py`: finds hscl via
   `GEOVISION_HSCL` or PATH, `hscl info --json` (cached), weights checked
@@ -1114,7 +1114,7 @@ user. Nothing in this repository depends on geovision.
   tree is committed.
 - Tests: `FAKE_HSCL` + `test_hyper_features_probe_denoise_through_fake_hscl`
   and `test_hyper_background_job` in `tests/geovision_test.py` (44 pass).
-- C2RD comparison (Iris Xe, NEO, ac, 1280x896 window centred on the
+- expeSiteAlpha comparison (Iris Xe, NEO, ac, 1280x896 window centred on the
   `cls_final` block, `window:400-1390`): probe ridge agreement 1.0000 on
   all 280 labelled tiles and per class (in-sample); k-means k=8/k=5
   dominant-class agreement 0.8500 (both dominant classes recovered at ~99/100 %,
@@ -1123,7 +1123,7 @@ user. Nothing in this repository depends on geovision.
   probe 60 s (2.7-4.7 tiles/s end to end, peak RSS 10.7 GB). The dense-map
   accumulator (3 KB/px) is the memory wall: the full 3738x2691 labelled
   block would need ~31 GB, so the run stays within one window (~2 Mpx
-  ceiling on 16 GB); details in `doc/c2rd_comparison.md`.
+  ceiling on 16 GB); details in `doc/expeSiteAlpha_comparison.md`.
 
 ### P13: Large and huge (optional)
 
@@ -1148,22 +1148,22 @@ Against the P0 golden dumps, fp32:
 | denoising output | PSNR difference vs reference <= 0.05 dB on the test tile |
 
 fp16: final tokens cosine >= 0.999 per token; k-means assignments >= 99 %
-identical to fp32 on the C2RD test; denoising PSNR within 0.2 dB of fp32.
+identical to fp32 on the expeSiteAlpha test; denoising PSNR within 0.2 dB of fp32.
 
 ## 7. Open questions & risks
 
 1. **Input scaling.** The Hyperion values divided by 4000 are not
    documented (L1R DN, radiance or reflectance). P0.5 measures it with the
    MAE decoder; until then, features on other data are of unknown quality.
-   Decision (18 December 2026): P0.5 runs on C2RD windows only, no Hyperion
-   scene fetched, so the scaling answer rests on C2RD alone; revisit if
+   Decision (18 December 2026): P0.5 runs on expeSiteAlpha windows only, no Hyperion
+   scene fetched, so the scaling answer rests on expeSiteAlpha alone; revisit if
    features look off on real Hyperion data later.
    *Resolved 18 Dec 2026 (P0.5, `doc/input_domain.md`)*: default
    `--scale reflectance` (stored/10000); radiance-scale inputs ruled out
    (16-35x worse reconstruction loss); risk downgraded to "revisit only if
    features look off on real Hyperion data".
 2. **Domain gap.** Pretraining is spaceborne Hyperion at 30 m and about
-   10 nm bands; C2RD is a drone cube at 0.03 m with 408 bands. Spectral
+   10 nm bands; expeSiteAlpha is a drone cube at 0.03 m with 408 bands. Spectral
    tokens should transfer better than spatial ones. Mitigations: `--gsd`
    block averaging, Hyperion-centre band resampling, and judging the result
    with the probe against `cls_final` (P12), not by eye.

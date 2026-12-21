@@ -15,8 +15,8 @@
  "notes": [
   "encoder re-runs = patch_embed -> blocks -> norm; random_masking bypassed (it argsort-shuffles tokens even at mask_ratio=0)",
   "neither pretraining forward adds pos_embed (verified P0.2); the denoising spec_encoder DOES add its pos_embed (P0.3)",
-  "C2RD values are surface reflectance x 10000 (hyper.json); c2rd_win*.npy store reflectance (raw/10000), float32",
-  "denoise_in = tile min-max of c2rd_win191 to [0,1] (the model's input domain; upstream normalises over the whole cube)"
+  "expeSiteAlpha values are surface reflectance x 10000 (hyper.json); expeSiteAlpha_win*.npy store reflectance (raw/10000), float32",
+  "denoise_in = tile min-max of expeSiteAlpha_win191 to [0,1] (the model's input domain; upstream normalises over the whole cube)"
  ],
  "files": {
   "rand_input.npy": {
@@ -378,7 +378,7 @@
    "bytes": 1572992,
    "source": "sampling_locations passed to grid_sample (bilinear, zeros, align_corners=False); [2=(k,v) of one attn call, B*H=12, N=1024, P=8, 2]; full-block call uses the same grids"
   },
-  "c2rd_win191.npy": {
+  "expeSiteAlpha_win191.npy": {
    "shape": [
     64,
     64,
@@ -388,7 +388,7 @@
    "bytes": 3129472,
    "source": "mosaic_final@PERMANENT x4235 y5098 64x64, evenly spaced 191 of 408 bands, reflectance (raw/10000)"
   },
-  "c2rd_win100.npy": {
+  "expeSiteAlpha_win100.npy": {
    "shape": [
     64,
     64,
@@ -398,7 +398,7 @@
    "bytes": 1638528,
    "source": "mosaic_final@PERMANENT x4235 y5098 64x64, evenly spaced 100 of 408 bands, reflectance (raw/10000)"
   },
-  "c2rd400_input.npy": {
+  "expeSiteAlpha400_input.npy": {
    "shape": [
     1,
     100,
@@ -409,7 +409,7 @@
    "bytes": 1638528,
    "source": "mosaic_final window, 400-1390 nm -> 100 bands, reflectance (raw/10000); P0.5 default --scale"
   },
-  "c2rd400_spat_patch.npy": {
+  "expeSiteAlpha400_spat_patch.npy": {
    "shape": [
     1,
     64,
@@ -423,7 +423,7 @@
     8
    ]
   },
-  "c2rd400_spat_block00.npy": {
+  "expeSiteAlpha400_spat_block00.npy": {
    "shape": [
     1,
     64,
@@ -431,9 +431,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 0 output on C2RD 400-1390 window"
+   "source": "spatial block 0 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block01.npy": {
+  "expeSiteAlpha400_spat_block01.npy": {
    "shape": [
     1,
     64,
@@ -441,9 +441,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 1 output on C2RD 400-1390 window"
+   "source": "spatial block 1 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block02.npy": {
+  "expeSiteAlpha400_spat_block02.npy": {
    "shape": [
     1,
     64,
@@ -451,9 +451,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 2 output on C2RD 400-1390 window"
+   "source": "spatial block 2 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block03.npy": {
+  "expeSiteAlpha400_spat_block03.npy": {
    "shape": [
     1,
     64,
@@ -461,9 +461,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 3 output on C2RD 400-1390 window"
+   "source": "spatial block 3 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block04.npy": {
+  "expeSiteAlpha400_spat_block04.npy": {
    "shape": [
     1,
     64,
@@ -471,9 +471,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 4 output on C2RD 400-1390 window"
+   "source": "spatial block 4 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block05.npy": {
+  "expeSiteAlpha400_spat_block05.npy": {
    "shape": [
     1,
     64,
@@ -481,9 +481,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 5 output on C2RD 400-1390 window"
+   "source": "spatial block 5 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block06.npy": {
+  "expeSiteAlpha400_spat_block06.npy": {
    "shape": [
     1,
     64,
@@ -491,9 +491,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 6 output on C2RD 400-1390 window"
+   "source": "spatial block 6 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block07.npy": {
+  "expeSiteAlpha400_spat_block07.npy": {
    "shape": [
     1,
     64,
@@ -501,9 +501,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 7 output on C2RD 400-1390 window"
+   "source": "spatial block 7 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block08.npy": {
+  "expeSiteAlpha400_spat_block08.npy": {
    "shape": [
     1,
     64,
@@ -511,9 +511,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 8 output on C2RD 400-1390 window"
+   "source": "spatial block 8 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block09.npy": {
+  "expeSiteAlpha400_spat_block09.npy": {
    "shape": [
     1,
     64,
@@ -521,9 +521,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 9 output on C2RD 400-1390 window"
+   "source": "spatial block 9 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block10.npy": {
+  "expeSiteAlpha400_spat_block10.npy": {
    "shape": [
     1,
     64,
@@ -531,9 +531,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 10 output on C2RD 400-1390 window"
+   "source": "spatial block 10 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_block11.npy": {
+  "expeSiteAlpha400_spat_block11.npy": {
    "shape": [
     1,
     64,
@@ -541,9 +541,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial block 11 output on C2RD 400-1390 window"
+   "source": "spatial block 11 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spat_tokens.npy": {
+  "expeSiteAlpha400_spat_tokens.npy": {
    "shape": [
     1,
     64,
@@ -551,9 +551,9 @@
    ],
    "dtype": "float32",
    "bytes": 196736,
-   "source": "spatial norm output (encoder features), C2RD window"
+   "source": "spatial norm output (encoder features), expeSiteAlpha window"
   },
-  "c2rd400_spec_flat.npy": {
+  "expeSiteAlpha400_spec_flat.npy": {
    "shape": [
     1,
     4096,
@@ -563,7 +563,7 @@
    "bytes": 1638528,
    "source": "spectral patch_embed output (flatten+transpose)"
   },
-  "c2rd400_spec_map.npy": {
+  "expeSiteAlpha400_spec_map.npy": {
    "shape": [
     1,
     100,
@@ -573,7 +573,7 @@
    "bytes": 307328,
    "source": "spectral spat_map output (pre-block tokens)"
   },
-  "c2rd400_spec_block00.npy": {
+  "expeSiteAlpha400_spec_block00.npy": {
    "shape": [
     1,
     100,
@@ -581,9 +581,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 0 output on C2RD 400-1390 window"
+   "source": "spectral block 0 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block01.npy": {
+  "expeSiteAlpha400_spec_block01.npy": {
    "shape": [
     1,
     100,
@@ -591,9 +591,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 1 output on C2RD 400-1390 window"
+   "source": "spectral block 1 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block02.npy": {
+  "expeSiteAlpha400_spec_block02.npy": {
    "shape": [
     1,
     100,
@@ -601,9 +601,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 2 output on C2RD 400-1390 window"
+   "source": "spectral block 2 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block03.npy": {
+  "expeSiteAlpha400_spec_block03.npy": {
    "shape": [
     1,
     100,
@@ -611,9 +611,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 3 output on C2RD 400-1390 window"
+   "source": "spectral block 3 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block04.npy": {
+  "expeSiteAlpha400_spec_block04.npy": {
    "shape": [
     1,
     100,
@@ -621,9 +621,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 4 output on C2RD 400-1390 window"
+   "source": "spectral block 4 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block05.npy": {
+  "expeSiteAlpha400_spec_block05.npy": {
    "shape": [
     1,
     100,
@@ -631,9 +631,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 5 output on C2RD 400-1390 window"
+   "source": "spectral block 5 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block06.npy": {
+  "expeSiteAlpha400_spec_block06.npy": {
    "shape": [
     1,
     100,
@@ -641,9 +641,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 6 output on C2RD 400-1390 window"
+   "source": "spectral block 6 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block07.npy": {
+  "expeSiteAlpha400_spec_block07.npy": {
    "shape": [
     1,
     100,
@@ -651,9 +651,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 7 output on C2RD 400-1390 window"
+   "source": "spectral block 7 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block08.npy": {
+  "expeSiteAlpha400_spec_block08.npy": {
    "shape": [
     1,
     100,
@@ -661,9 +661,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 8 output on C2RD 400-1390 window"
+   "source": "spectral block 8 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block09.npy": {
+  "expeSiteAlpha400_spec_block09.npy": {
    "shape": [
     1,
     100,
@@ -671,9 +671,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 9 output on C2RD 400-1390 window"
+   "source": "spectral block 9 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block10.npy": {
+  "expeSiteAlpha400_spec_block10.npy": {
    "shape": [
     1,
     100,
@@ -681,9 +681,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 10 output on C2RD 400-1390 window"
+   "source": "spectral block 10 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_block11.npy": {
+  "expeSiteAlpha400_spec_block11.npy": {
    "shape": [
     1,
     100,
@@ -691,9 +691,9 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral block 11 output on C2RD 400-1390 window"
+   "source": "spectral block 11 output on expeSiteAlpha 400-1390 window"
   },
-  "c2rd400_spec_tokens.npy": {
+  "expeSiteAlpha400_spec_tokens.npy": {
    "shape": [
     1,
     100,
@@ -701,7 +701,7 @@
    ],
    "dtype": "float32",
    "bytes": 307328,
-   "source": "spectral norm output (encoder features), C2RD window"
+   "source": "spectral norm output (encoder features), expeSiteAlpha window"
   },
   "denoise_in.npy": {
    "shape": [
@@ -712,7 +712,7 @@
    ],
    "dtype": "float32",
    "bytes": 3129472,
-   "source": "c2rd_win191 tile min-max (0.015800..0.503100) to [0,1]"
+   "source": "expeSiteAlpha_win191 tile min-max (0.015800..0.503100) to [0,1]"
   },
   "denoise_stage_img.npy": {
    "shape": [
@@ -790,9 +790,9 @@
   "head_dim": 64,
   "qkv_width": 2304
  },
- "c2rd": {
+ "expeSiteAlpha": {
   "map": "mosaic_final@PERMANENT",
-  "location": "C2RD_drone",
+  "location": "expeSiteAlpha_drone",
   "x0": 4235,
   "y0": 5098,
   "w": 64,
@@ -1389,11 +1389,11 @@
    407
   ],
   "sensor": "HYSPEX",
-  "read_path": "grass --exec tests/ref/c2rd_extract.py (r3.what flags=z)",
-  "full_window_cache": "/home/yann/.cache/hscl/c2rd_mosaic_final_x4235_y5098_64x64.npy",
+  "read_path": "grass --exec tests/ref/expeSiteAlpha_extract.py (r3.what flags=z)",
+  "full_window_cache": "/home/yann/.cache/hscl/expeSiteAlpha_mosaic_final_x4235_y5098_64x64.npy",
   "scaling": "reflectance = stored/10000 (hyper.json)"
  },
- "c2rd_400_1390": {
+ "expeSiteAlpha_400_1390": {
   "band_indices_100": [
    0,
    3,

@@ -62,7 +62,7 @@ int hscl_spec_resample(const float *src_wl, const float *src_fwhm, int n_src,
 
     /* The cube must cover the requested range: every target centre
      * inside [src_wl[0], src_wl[n_src-1]]. Fail loudly otherwise
-     * (TODO.md P3); e.g. the WDC grid reaches 2473.16 nm while the C2RD
+     * (TODO.md P3); e.g. the WDC grid reaches 2473.16 nm while the expeSiteAlpha
      * cube stops at 2449.67 nm. */
     for (int i = 0; i < n_tgt; i++) {
         if (tgt_wl[i] < src_wl[0] || tgt_wl[i] > src_wl[n_src - 1]) {

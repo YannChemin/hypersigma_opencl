@@ -1,6 +1,6 @@
-# HyperSIGMA on C2RD: clusters and probe against `cls_final`
+# HyperSIGMA on expeSiteAlpha: clusters and probe against `cls_final`
 
-20 December 2026. HyperSIGMA (hscl) run on the C2RD drone cube and compared
+20 December 2026. HyperSIGMA (hscl) run on the expeSiteAlpha drone cube and compared
 with the reference land-cover raster `cls_final`, the same comparison the
 geovision `hyper_features` / `hyper_probe` tools wrap (TODO.md P12).
 
@@ -19,7 +19,7 @@ geovision `hyper_features` / `hyper_probe` tools wrap (TODO.md P12).
 
 ## Data
 
-- Cube: `C2RD_drone/PERMANENT/mosaic_final`, 8471 x 7284 x 408 bands at
+- Cube: `expeSiteAlpha_drone/PERMANENT/mosaic_final`, 8471 x 7284 x 408 bands at
   0.03 m (HYSPEX, 411.4-2449.7 nm, reflectance x 10000).
 - Window: `[5231, 3247, 1280, 896]` px, centred in the `cls_final` labelled
   block (`[4002, 7740) x [2350, 5041)` in full-map pixels); 280 tiles of
@@ -75,9 +75,11 @@ cluster (ties to the lowest class id):
 
 - **k=8** (sizes 6, 91, 18, 41, 4, 89, 12, 19; 8 iterations, inertia 8.34):
   agreement **0.8500**. Clusters 0/1/6 are pure class 1 (109 of its 110
-  tiles); clusters 2/3/5 hold 120 of class 5's 129 tiles; the rare classes
-  (2, 3, 4, 6: 41 tiles) share the mixed clusters 2/3/7 and get no cluster
-  of their own at this k.
+  tiles); clusters 2/3/5 are dominated by class 5 and hold 120 of its 129
+  tiles. Clusters 4 (4 tiles) and 7 (19 tiles) are dominated by class 2,
+  so 9 of its 21 tiles count as correct, and the other 9 class-5 tiles are
+  in them. Classes 3, 4 and 6 dominate no cluster. Total 109 + 9 + 120 =
+  238 of 280 tiles.
 - **k=5** (sizes 17, 92, 61, 103, 7; 6 iterations, inertia 9.95):
   agreement **0.8500**. Clusters 0/1 hold 109 of class 1's 110 tiles;
   **all 129 class-5 tiles** land in the clusters dominated by class 5;
@@ -90,13 +92,13 @@ What this says about the features:
   the 768-d fused feature carries the land-cover signal strongly.
 - Class 1 splits across several clusters at both k: its internal spectral
   variation exceeds the between-cluster distances k-means finds here.
-- k-means is size-driven: the rare classes (41 of 280 tiles) do not earn
-  their own cluster at k <= 8, while the linear probe separates all six
-  perfectly. The information is in the features; unsupervised clustering
+- k-means is size-driven: of the rare classes (41 of 280 tiles), only
+  class 2 earns two small clusters at k=8 and none at k=5, while the
+  linear probe separates all six perfectly. The information is in the features; unsupervised clustering
   at small k does not carve it out. Use `hyper_probe` with labels when the
   classes matter, clusters for exploration.
 
-Full per-cluster confusion matrices: `~/.cache/hscl_c2rd/cluster_vs_ref.json`.
+Full per-cluster confusion matrices: `~/.cache/hscl_expeSiteAlpha/cluster_vs_ref.json`.
 
 ## Scale: the dense map is the memory wall
 
@@ -116,18 +118,18 @@ graph is cheaper (no dense map): 11.6 s for a 128 x 128 window with
 
 ```sh
 cd ~/dev/hypersigma_opencl
-HSCL_ARGS="--grass-map mosaic_final --grass-location C2RD_drone
+HSCL_ARGS="--grass-map mosaic_final --grass-location expeSiteAlpha_drone
     --grass-gisdbase $HOME/grassdata --bands window:400-1390
     --win 5231 3247 1280 896 --quiet --json"
-./build/hscl features $HSCL_ARGS ~/.cache/hscl_c2rd/c2rd
-./build/hscl cluster  $HSCL_ARGS --k 8 ~/.cache/hscl_c2rd/c2rd
-./build/hscl cluster  $HSCL_ARGS --k 5 ~/.cache/hscl_c2rd/c2rd_k5
-./build/hscl probe    $HSCL_ARGS --labels ~/.cache/hscl_c2rd/cls_win_unlab.tif \
-    --method ridge ~/.cache/hscl_c2rd/c2rd
+./build/hscl features $HSCL_ARGS ~/.cache/hscl_expeSiteAlpha/expeSiteAlpha
+./build/hscl cluster  $HSCL_ARGS --k 8 ~/.cache/hscl_expeSiteAlpha/expeSiteAlpha
+./build/hscl cluster  $HSCL_ARGS --k 5 ~/.cache/hscl_expeSiteAlpha/expeSiteAlpha_k5
+./build/hscl probe    $HSCL_ARGS --labels ~/.cache/hscl_expeSiteAlpha/cls_win_unlab.tif \
+    --method ridge ~/.cache/hscl_expeSiteAlpha/expeSiteAlpha
 ```
 
-Products kept in `~/.cache/hscl_c2rd/`:
-the JSON logs, `c2rd.labels.npy`, `c2rd_k5.labels.npy`,
-`c2rd.probe_labels.npy`, the cluster/probe maps, `c2rd.index.json`, the
-label crops and `cluster_vs_ref.json`; the 3.5 GB `c2rd.dense.tif` and the
+Products kept in `~/.cache/hscl_expeSiteAlpha/`:
+the JSON logs, `expeSiteAlpha.labels.npy`, `expeSiteAlpha_k5.labels.npy`,
+`expeSiteAlpha.probe_labels.npy`, the cluster/probe maps, `expeSiteAlpha.index.json`, the
+label crops and `cluster_vs_ref.json`; the 3.5 GB `expeSiteAlpha.dense.tif` and the
 token `.npy` files were removed after the run.

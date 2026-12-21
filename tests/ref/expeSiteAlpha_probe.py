@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-# MODULE: tests/ref/c2rd_probe.py
+# MODULE: tests/ref/expeSiteAlpha_probe.py
 # AUTHOR(S): Yann Chemin
 # PURPOSE: Coarse spatial-validity probe of a GRASS raster3d cube for the
 #          P0.5 input-domain study: query one point every <stride> pixels
 #          (r3.what flags=z, the only read path verified for GRASS 8.6
 #          grid3 maps - TODO.md P0.4) and print "x y 0|1" per probe point
 #          (1 = all bands non-NULL). Runs INSIDE a GRASS session:
-#              grass <location>/<mapset> --exec python3 c2rd_probe.py \
+#              grass <location>/<mapset> --exec python3 expeSiteAlpha_probe.py \
 #                  <map> [stride]
 #          Coordinates are 0-based pixel indices from the NW corner; the
-#          region comes from the map's cellhd (see c2rd_extract.py).
+#          region comes from the map's cellhd (see expeSiteAlpha_extract.py).
 # SPDX-License-Identifier: Unlicense
 """Validity probe (see module header)."""
 
@@ -25,7 +25,7 @@ def main(argv):
 
     import numpy as np  # noqa: F401  (not used here; keeps parity with extractor)
     from grass.script import core as gcore
-    from c2rd_extract import find_cellhd, parse_cellhd
+    from expeSiteAlpha_extract import find_cellhd, parse_cellhd
 
     mapset = None
     if "@" in name:

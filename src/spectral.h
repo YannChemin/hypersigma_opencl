@@ -44,7 +44,7 @@ int hscl_spec_resample(const float *src_wl, const float *src_fwhm, int n_src,
  * [first_nm, last_nm], re-selected to n_out evenly spaced indices with
  * the P0.5 rule idx = rint(i * (n_sel - 1) / (n_out - 1)) (round-half-
  * to-even, as numpy), written as one-hot rows of W (n_out x n_src).
- * This reproduces the c2rd400 golden exactly. Fails with HSCL_E_RANGE
+ * This reproduces the expeSiteAlpha400 golden exactly. Fails with HSCL_E_RANGE
  * when no native band falls inside the window. */
 int hscl_spec_window_matrix(const float *src_wl, int n_src, double first_nm,
                             double last_nm, int n_out, float *W);

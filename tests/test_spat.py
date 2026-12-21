@@ -4,7 +4,7 @@ golden dumps (TODO.md Section 6).
 
 Two input chains, both dumped by PyTorch in tests/reference.py:
   rand_input.npy    -> spat_patch / spat_block00..11 / spat_tokens
-  c2rd400_input.npy -> c2rd400_spat_*   (the real C2RD window)
+  expeSiteAlpha400_input.npy -> expeSiteAlpha400_spat_*   (the real expeSiteAlpha window)
 
 Tolerances (fp32): every stage (patch embed and blocks included)
 relative L2 <= 1e-4; the final tokens relative L2 <= 5e-4 and cosine
@@ -154,11 +154,11 @@ def main():
         print(f"SKIP: checkpoint {CKPT} missing", file=sys.stderr)
         return 0
     chains = [("rand_input.npy", "spat_", "spat_")]
-    if os.path.exists(os.path.join(GOLDEN, "c2rd400_input.npy")):
-        chains.append(("c2rd400_input.npy", "c2rd400_spat_",
-                       "c2rd400_spat_"))
+    if os.path.exists(os.path.join(GOLDEN, "expeSiteAlpha400_input.npy")):
+        chains.append(("expeSiteAlpha400_input.npy", "expeSiteAlpha400_spat_",
+                       "expeSiteAlpha400_spat_"))
     else:
-        print("note: c2rd400 goldens missing, random-tile chain only")
+        print("note: expeSiteAlpha400 goldens missing, random-tile chain only")
 
     with tempfile.TemporaryDirectory(prefix="hscl_spat_") as tmp:
         for input_npy, gold, gprefix in chains:

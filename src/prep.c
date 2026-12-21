@@ -24,7 +24,7 @@
 
 #define HSCL_PI 3.14159265358979323846
 
-/* C2RD hyper.json: "unitless (reflectance), stored values scaled by
+/* expeSiteAlpha hyper.json: "unitless (reflectance), stored values scaled by
  * 10000" - the P0.5 default scaling. */
 #define HSCL_REFLECTANCE_DIVISOR 10000.0f
 

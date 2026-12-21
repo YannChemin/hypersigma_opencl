@@ -30,7 +30,7 @@
  *                 --grass MAP LOCATION X0 Y0 W H
  *                     same dump through the raster3d backend.
  *               tests/test_reader.py drives this and compares against
- *               numpy (fixtures) and the golden C2RD window (GRASS).
+ *               numpy (fixtures) and the golden expeSiteAlpha window (GRASS).
  *
  * SPDX-License-Identifier: Unlicense
  *
